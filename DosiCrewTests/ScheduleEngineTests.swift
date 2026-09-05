@@ -1161,3 +1161,78 @@ final class HeldInvitationTests: XCTestCase {
         )
     }
 }
+
+// MARK: - Reading medications by fetch rather than through the relationship
+
+/// From the device: a medication named minutes earlier still read "Unnamed
+/// medication" in the extra-dose menu, and the real name appeared only later,
+/// when something unrelated redrew the screen.
+///
+/// The cause was not the name and not iCloud. The menu read
+/// `patient.activeMedications`, and the screen's fetch request was over
+/// `Patient` — which is republished when a patient changes, not when one of
+/// its medications does. The screens fetch medications now, so these tests
+/// hold the two properties that swap depends on: the same order within a
+/// child, and the same membership.
+final class MedicationFetchTests: XCTestCase {
+
+    private func fetch(_ context: NSManagedObjectContext) throws -> [Medication] {
+        let request = NSFetchRequest<Medication>(entityName: "Medication")
+        request.sortDescriptors = Medication.displayOrder
+        return try context.fetch(request)
+    }
+
+    func testTheFetchedOrderMatchesTheRelationshipOrder() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let child = Patient.makeDefault(in: context)
+
+        // Deliberately out of order, and two of them sharing a sortOrder so
+        // the name has to break the tie.
+        let names = ["Paracetamol", "Lamotrigin", "Dupixent"]
+        for (index, name) in names.enumerated() {
+            let medication = Medication.make(in: context, patient: child)
+            medication.name = name
+            medication.sortOrder = index == 2 ? 0 : 1
+        }
+
+        let fetched = try fetch(context)
+        XCTAssertEqual(
+            fetched.map(\.displayName),
+            child.activeMedications.map(\.displayName),
+            "A fetch has to hand the screens the same order the relationship did"
+        )
+    }
+
+    func testActiveLeavesOutTheOtherChildAndTheArchived() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let mine = Patient.makeDefault(in: context)
+        let sibling = Patient.makeDefault(in: context)
+
+        let current = Medication.make(in: context, patient: mine)
+        current.name = "Paracetamol"
+
+        let stopped = Medication.make(in: context, patient: mine)
+        stopped.name = "Amoxicillin"
+        stopped.isArchived = true
+
+        let theirs = Medication.make(in: context, patient: sibling)
+        theirs.name = "Dupixent"
+
+        let fetched = try fetch(context)
+        XCTAssertEqual(fetched.active(for: mine).map(\.displayName), ["Paracetamol"])
+        XCTAssertEqual(fetched.active(for: sibling).map(\.displayName), ["Dupixent"])
+    }
+
+    /// The menu is offered only while something can be given, and that test
+    /// now runs over the fetched list rather than over the children.
+    func testNothingIsOfferedWhenEverythingIsArchived() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let child = Patient.makeDefault(in: context)
+        let medication = Medication.make(in: context, patient: child)
+        medication.name = "Paracetamol"
+
+        XCTAssertFalse(try fetch(context).allSatisfy(\.isArchived))
+        medication.isArchived = true
+        XCTAssertTrue(try fetch(context).allSatisfy(\.isArchived))
+    }
+}

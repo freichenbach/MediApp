@@ -77,6 +77,28 @@ extension Patient {
 // MARK: - Medication
 
 extension Medication {
+    /// How medications are ordered wherever a screen fetches them directly:
+    /// by the order they were arranged in, then by name — within one child the
+    /// same order `Patient.sortedMedications` produces. The screens group by
+    /// child themselves, so the fetch does not have to sort across the
+    /// relationship.
+    ///
+    /// That a screen fetches them at all is the point. A `@FetchRequest` over
+    /// `Patient` is only republished when a *patient* record changes; renaming
+    /// a medication, archiving one, or receiving one from the other iPhone
+    /// changes only the medication, so the screen keeps showing what it drew
+    /// last. That is how a medication already named "Paracetamol" stayed
+    /// "Unnamed medication" in the extra-dose menu until something unrelated
+    /// happened to redraw the view. A fetch over `Medication` sees it.
+    static let displayOrder: [NSSortDescriptor] = [
+        NSSortDescriptor(key: "sortOrder", ascending: true),
+        NSSortDescriptor(
+            key: "name",
+            ascending: true,
+            selector: #selector(NSString.localizedStandardCompare(_:))
+        )
+    ]
+
     var displayName: String {
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? String(localized: "Unnamed medication") : trimmed
@@ -312,5 +334,17 @@ extension CareEvent {
         event.measurementUnit = EventCategory.fever.suggestedUnit
         event.patient = patient
         return event
+    }
+}
+
+// MARK: - Reading a fetched list of medications
+
+extension Sequence where Element == Medication {
+    /// The ones belonging to this child that are still in use.
+    ///
+    /// The counterpart to `Patient.activeMedications`, for the screens that
+    /// fetch medications rather than walk the relationship.
+    func active(for patient: Patient) -> [Medication] {
+        filter { $0.patient == patient && !$0.isArchived }
     }
 }

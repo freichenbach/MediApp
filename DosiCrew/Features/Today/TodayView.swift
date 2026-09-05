@@ -12,6 +12,11 @@ struct TodayView: View {
     )
     private var patients: FetchedResults<Patient>
 
+    /// Fetched, not read off `patient.medications`: see `Medication.displayOrder`
+    /// for why the relationship leaves this menu showing stale names.
+    @FetchRequest(sortDescriptors: Medication.displayOrder, animation: .default)
+    private var medications: FetchedResults<Medication>
+
     @State private var selectedDate: Date = Calendar.current.startOfDay(for: Date())
     /// Which day was "today" the last time the app came to the front, so a day
     /// rolling over while the app slept can be noticed.
@@ -50,9 +55,10 @@ struct TodayView: View {
                         .disabled(patients.isEmpty)
                         Menu {
                             ForEach(patients, id: \.objectID) { child in
-                                if !child.activeMedications.isEmpty {
+                                let choices = medications.active(for: child)
+                                if !choices.isEmpty {
                                     Section(child.displayName) {
-                                        ForEach(child.activeMedications, id: \.objectID) { medication in
+                                        ForEach(choices, id: \.objectID) { medication in
                                             Button(medication.displayName) { extraDoseMedication = medication }
                                         }
                                     }
@@ -61,7 +67,7 @@ struct TodayView: View {
                         } label: {
                             Label("Log an extra dose", systemImage: "plus.circle")
                         }
-                        .disabled(patients.allSatisfy { $0.activeMedications.isEmpty })
+                        .disabled(medications.allSatisfy(\.isArchived))
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -200,6 +206,12 @@ private struct DayPlanList: View {
     )
     private var patients: FetchedResults<Patient>
 
+    /// Same reason as on `TodayView`: the plan has to change when a medication
+    /// does — a new dose time or an archived medication is exactly the sort of
+    /// edit that must not wait for an unrelated redraw.
+    @FetchRequest(sortDescriptors: Medication.displayOrder, animation: .default)
+    private var medications: FetchedResults<Medication>
+
     @FetchRequest private var logs: FetchedResults<DoseLog>
     @FetchRequest private var events: FetchedResults<CareEvent>
 
@@ -247,7 +259,7 @@ private struct DayPlanList: View {
 
     private var plan: DayPlan {
         ScheduleEngine.dayPlan(
-            medications: patients.flatMap(\.activeMedications).map { $0.snapshot() },
+            medications: medications.filter { !$0.isArchived }.map { $0.snapshot() },
             logs: logs.compactMap { $0.snapshot() },
             on: date
         )
@@ -255,7 +267,7 @@ private struct DayPlanList: View {
 
     private var medicationsByID: [UUID: Medication] {
         Dictionary(
-            patients.flatMap(\.sortedMedications).compactMap { medication in medication.id.map { ($0, medication) } },
+            medications.compactMap { medication in medication.id.map { ($0, medication) } },
             uniquingKeysWith: { first, _ in first }
         )
     }
@@ -337,7 +349,7 @@ private struct DayPlanList: View {
         } description: {
             Text("No doses are scheduled for this day.")
         } actions: {
-            if patients.allSatisfy({ $0.activeMedications.isEmpty }) {
+            if medications.allSatisfy(\.isArchived) {
                 Text("Add a medication under the Medications tab to get started.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

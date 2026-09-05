@@ -10,10 +10,14 @@ struct MedicationListView: View {
     )
     private var patients: FetchedResults<Patient>
 
+    /// Fetched rather than read through the relationship, so a rename arriving
+    /// from the other iPhone reaches this list. See `Medication.displayOrder`.
+    @FetchRequest(sortDescriptors: Medication.displayOrder, animation: .default)
+    private var allMedications: FetchedResults<Medication>
+
     @State private var editing: Medication?
     @State private var choosingChild = false
 
-    private var allMedications: [Medication] { patients.flatMap(\.sortedMedications) }
     private var archived: [Medication] { allMedications.filter(\.isArchived) }
 
     var body: some View {
@@ -39,10 +43,10 @@ struct MedicationListView: View {
                 }
 
                 ForEach(patients, id: \.objectID) { child in
-                    let medications = child.activeMedications
-                    if !medications.isEmpty {
+                    let active = allMedications.active(for: child)
+                    if !active.isEmpty {
                         Section {
-                            ForEach(medications, id: \.objectID) { medication in
+                            ForEach(active, id: \.objectID) { medication in
                                 Button { editing = medication } label: {
                                     MedicationRow(medication: medication)
                                 }
