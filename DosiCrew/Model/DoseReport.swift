@@ -230,8 +230,11 @@ enum DoseReport {
                     ExtraEntry(
                         id: extra.log.id.uuidString,
                         medicationName: extra.medication.name,
+                        // What was given, not what the medication says today.
                         doseDescription: Medication.doseDescription(
-                            amount: extra.medication.doseAmount,
+                            amount: extra.log.amountGiven > 0
+                                ? extra.log.amountGiven
+                                : extra.medication.doseAmount,
                             unit: extra.medication.doseUnit
                         ),
                         takenAt: takenAt,
@@ -285,7 +288,7 @@ enum DoseReport {
                 id: slot.id,
                 medicationName: slot.medication.name,
                 doseDescription: Medication.doseDescription(
-                    amount: slot.medication.doseAmount,
+                    amount: slot.plannedAmount,
                     unit: slot.medication.doseUnit
                 ),
                 scheduledAt: slot.scheduledAt,
@@ -317,7 +320,7 @@ enum DoseReport {
             id: slot.id,
             medicationName: slot.medication.name,
             doseDescription: Medication.doseDescription(
-                amount: slot.medication.doseAmount,
+                amount: slot.shownAmount,
                 unit: slot.medication.doseUnit
             ),
             scheduledAt: slot.scheduledAt,

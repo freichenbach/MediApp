@@ -1565,25 +1565,25 @@
         }
       }
     },
-    "Each time becomes one line to tick off on the Today screen.": {
+    "Each time becomes one line to tick off on the Today screen. The amount only needs filling in where it differs from the standard — 125 in the morning, 75 in the evening. Changing it applies to the doses still to come; what has already been ticked off keeps what was given.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Uhrzeit wird auf „Heute“ zu einer Zeile zum Abhaken."
+            "value": "Jede Uhrzeit wird eine Zeile zum Abhaken auf dem Heute-Bildschirm. Die Menge muss nur dort eingetragen werden, wo sie von der üblichen abweicht — 125 morgens, 75 abends. Eine Änderung gilt für die noch offenen Gaben; was schon abgehakt ist, behält die gegebene Menge."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each time becomes one line to tick off on the Today screen."
+            "value": "Each time becomes one line to tick off on the Today screen. The amount only needs filling in where it differs from the standard — 125 in the morning, 75 in the evening. Changing it applies to the doses still to come; what has already been ticked off keeps what was given."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada hora se convierte en una línea que marcar en la pantalla Hoy."
+            "value": "Cada hora se convierte en una línea para marcar en la pantalla Hoy. La cantidad solo hace falta donde se aparta de la habitual —125 por la mañana, 75 por la noche—. Un cambio vale para las tomas aún pendientes; lo ya marcado conserva la cantidad que se dio."
           }
         }
       }
@@ -5406,29 +5406,6 @@
         }
       }
     },
-    "The amount handed over at one scheduled time.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Menge, die zu einer geplanten Uhrzeit gegeben wird."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The amount handed over at one scheduled time."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La cantidad que se administra en cada hora prevista."
-          }
-        }
-      }
-    },
     "The interval is counted from this day.": {
       "extractionState": "manual",
       "localizations": {
@@ -5678,6 +5655,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo preparar el informe. %@"
+          }
+        }
+      }
+    },
+    "The standard amount for one dose. Where a time differs — 125 in the morning, 75 in the evening — set it on that time under Schedule.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die übliche Menge für eine Gabe. Wo eine Uhrzeit davon abweicht — 125 morgens, 75 abends —, wird sie unter Zeitplan bei dieser Uhrzeit eingetragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The standard amount for one dose. Where a time differs — 125 in the morning, 75 in the evening — set it on that time under Schedule."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cantidad habitual de una toma. Donde una hora sea distinta —125 por la mañana, 75 por la noche— se indica en esa hora, dentro de Horario."
           }
         }
       }

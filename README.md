@@ -381,15 +381,17 @@ in der Produktionsumgebung dürfen keine neuen Felder entstehen. Ohne Deploy
 scheitert die Synchronisation für jeden Datensatz, der das Feld benutzt — die
 App läuft weiter, aber die anderen sehen den Eintrag nie.
 
-Offen sind derzeit zwei Felder an `CareEvent`: `measurementSecondaryValue`
-(Double, der zweite Wert eines Blutdrucks) und `detailCode` (String, die
-Anfallsart). Core Data nennt ein Feld in CloudKit `CD_` plus dem Attributnamen.
+Offen ist derzeit ein Feld an `ScheduleRule`: `amountsOfDay` (String, die Menge
+je Uhrzeit, etwa `420=125.0,1080=75.0`). Core Data nennt ein Feld in CloudKit
+`CD_` plus dem Attributnamen.
 
 **Im Browser, der kürzeste Weg für ein einzelnes Feld:** CloudKit Console →
-Schema → Record Types → Umgebung **Development** → `CD_CareEvent` →
-*Add Field* → `CD_measurementSecondaryValue` als **Double** und
-`CD_detailCode` als **String** → speichern → *Deploy Schema Changes* →
-Production.
+Schema → Record Types → Umgebung **Development** → `CD_ScheduleRule` →
+*Add Field* → `CD_amountsOfDay` als **String** → speichern →
+*Deploy Schema Changes* → Production.
+
+Bis das geschehen ist, bleibt die abweichende Menge auf dem Gerät, auf dem sie
+eingetragen wurde. Alles andere synchronisiert weiter.
 
 **Über die App**, wenn es mehrere Felder sind oder der Name unsicher ist: den
 Release-Workflow mit `icloud_environment` = **Development** starten, mit diesem

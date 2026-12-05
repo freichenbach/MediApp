@@ -1236,3 +1236,288 @@ final class MedicationFetchTests: XCTestCase {
         XCTAssertTrue(try fetch(context).allSatisfy(\.isArchived))
     }
 }
+
+// MARK: - A different amount at a different time of day
+
+/// From the plan: 125 mg in the morning, 75 in the evening — and the rule that
+/// goes with it, which is the part that must not be wrong: changing an amount
+/// may move the doses still to come and must never rewrite one already given.
+final class PerTimeAmountTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private let morning = 7 * 60
+    private let evening = 18 * 60
+
+    /// 125 in the morning, 75 in the evening, standard 100.
+    private func lamotrigin(id: UUID = UUID()) -> MedicationSnapshot {
+        MedicationSnapshot(
+            id: id,
+            name: "Lamotrigin",
+            doseAmount: 100,
+            doseUnit: "mg",
+            rules: [
+                ScheduleRuleSnapshot(
+                    minutesOfDay: [morning, evening],
+                    amounts: [morning: 125, evening: 75]
+                )
+            ]
+        )
+    }
+
+    // MARK: Storage
+
+    func testTheStoredFormSurvivesTheRoundTrip() {
+        let encoded = ScheduleEngine.encodeAmounts([evening: 75, morning: 125])
+        XCTAssertEqual(encoded, "420=125.0,1080=75.0")
+        XCTAssertEqual(ScheduleEngine.parseAmounts(encoded), [morning: 125, evening: 75])
+    }
+
+    /// A dose of nothing is not a safer reading than "no entry": both mean the
+    /// standard amount applies, and only one of them can be told apart from a
+    /// real 0 that somebody typed by accident.
+    func testUnreadableOrEmptyEntriesAreDroppedRatherThanReadAsZero() {
+        XCTAssertEqual(ScheduleEngine.parseAmounts("420=,1080=75"), [evening: 75])
+        XCTAssertEqual(ScheduleEngine.parseAmounts("420=0,1080=75"), [evening: 75])
+        XCTAssertEqual(ScheduleEngine.parseAmounts("nonsense"), [:])
+        XCTAssertEqual(ScheduleEngine.parseAmounts(nil), [:])
+        XCTAssertEqual(ScheduleEngine.encodeAmounts([:]), "")
+    }
+
+    /// The reason the amounts are keyed by minute instead of listed beside the
+    /// times: the times are sorted on their way in, so a list would hand the
+    /// evening's amount to the morning the first time an earlier time is added.
+    func testAddingAnEarlierTimeLeavesEveryAmountWhereItWas() {
+        var rule = ScheduleRuleSnapshot(
+            minutesOfDay: [morning, evening],
+            amounts: [morning: 125, evening: 75]
+        )
+        rule = ScheduleRuleSnapshot(
+            minutesOfDay: [evening, 6 * 60, morning],
+            amounts: rule.amounts
+        )
+        XCTAssertEqual(rule.minutesOfDay, [6 * 60, morning, evening])
+        XCTAssertEqual(rule.amounts[morning], 125)
+        XCTAssertEqual(rule.amounts[evening], 75)
+        XCTAssertNil(rule.amounts[6 * 60], "A new time has no amount of its own yet")
+    }
+
+    // MARK: The plan
+
+    func testEachTimeCarriesItsOwnAmount() {
+        let plan = ScheduleEngine.dayPlan(
+            medications: [lamotrigin()],
+            logs: [],
+            on: date(2026, 12, 5),
+            calendar: calendar
+        )
+        XCTAssertEqual(plan.slots.map(\.plannedAmount), [125, 75])
+    }
+
+    func testATimeWithoutOneFallsBackToTheStandardAmount() {
+        let medication = MedicationSnapshot(
+            id: UUID(),
+            name: "Lamotrigin",
+            doseAmount: 100,
+            doseUnit: "mg",
+            rules: [ScheduleRuleSnapshot(minutesOfDay: [morning, evening], amounts: [evening: 75])]
+        )
+        let plan = ScheduleEngine.dayPlan(
+            medications: [medication],
+            logs: [],
+            on: date(2026, 12, 5),
+            calendar: calendar
+        )
+        XCTAssertEqual(plan.slots.map(\.plannedAmount), [100, 75])
+    }
+
+    /// Everything that was there before this feature: no amounts stated, every
+    /// dose the same size.
+    func testAMedicationWithoutPerTimeAmountsIsUnchanged() {
+        let medication = MedicationSnapshot(
+            id: UUID(),
+            name: "Amoxicillin",
+            doseAmount: 5,
+            doseUnit: "ml",
+            rules: [ScheduleRuleSnapshot(minutesOfDay: [morning, evening])]
+        )
+        let plan = ScheduleEngine.dayPlan(
+            medications: [medication],
+            logs: [],
+            on: date(2026, 12, 5),
+            calendar: calendar
+        )
+        XCTAssertEqual(plan.slots.map(\.plannedAmount), [5, 5])
+    }
+
+    func testTheAmountOfOneMomentCanBeAskedForDirectly() {
+        let medication = lamotrigin()
+        XCTAssertEqual(
+            ScheduleEngine.plannedAmount(for: medication, at: date(2026, 12, 5, 18, 0), calendar: calendar),
+            75
+        )
+        XCTAssertEqual(
+            ScheduleEngine.plannedAmount(for: medication, at: date(2026, 12, 5, 7, 0), calendar: calendar),
+            125
+        )
+        XCTAssertEqual(
+            ScheduleEngine.plannedAmount(for: medication, at: date(2026, 12, 5, 13, 0), calendar: calendar),
+            100,
+            "A moment that is not a planned time answers with the standard amount"
+        )
+    }
+
+    // MARK: What a change may and may not touch
+
+    func testADoseAlreadyGivenKeepsWhatWasGiven() {
+        let medication = lamotrigin()
+        let given = DoseLogSnapshot(
+            id: UUID(),
+            medicationID: medication.id,
+            scheduledAt: date(2026, 12, 5, 7, 0),
+            takenAt: date(2026, 12, 5, 7, 5),
+            status: .given,
+            amountGiven: 125
+        )
+
+        // The plan is changed afterwards: the morning is 50 from now on.
+        var changed = medication
+        changed.rules = [
+            ScheduleRuleSnapshot(minutesOfDay: [morning, evening], amounts: [morning: 50, evening: 75])
+        ]
+
+        let plan = ScheduleEngine.dayPlan(
+            medications: [changed],
+            logs: [given],
+            on: date(2026, 12, 5),
+            calendar: calendar
+        )
+        let slots = plan.slots
+        XCTAssertEqual(slots.count, 2)
+        XCTAssertEqual(slots[0].plannedAmount, 50, "The plan itself does say 50 now")
+        XCTAssertEqual(slots[0].shownAmount, 125, "But 125 went into the child, and that is what the row says")
+        XCTAssertEqual(slots[1].shownAmount, 75, "The evening dose is still open, so it follows the plan")
+    }
+
+    /// A skip is not a dose, so there is no amount to protect — the row goes on
+    /// showing what is planned.
+    func testASkippedDoseStillShowsThePlannedAmount() {
+        let medication = lamotrigin()
+        let skipped = DoseLogSnapshot(
+            id: UUID(),
+            medicationID: medication.id,
+            scheduledAt: date(2026, 12, 5, 7, 0),
+            takenAt: date(2026, 12, 5, 7, 5),
+            status: .skipped,
+            amountGiven: 0
+        )
+        let plan = ScheduleEngine.dayPlan(
+            medications: [medication],
+            logs: [skipped],
+            on: date(2026, 12, 5),
+            calendar: calendar
+        )
+        XCTAssertEqual(plan.slots[0].shownAmount, 125)
+    }
+}
+
+// MARK: - Freezing the amount at the moment of the dose
+
+/// The other half of the same rule, on the Core Data side: what is written into
+/// the log when somebody ticks a dose off.
+final class RecordedAmountTests: XCTestCase {
+
+    func testRecordingADoseFreezesTheAmountOfThatVeryTime() throws {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.viewContext
+        let patient = Patient.makeDefault(in: context)
+
+        let medication = Medication.make(in: context, patient: patient)
+        medication.name = "Lamotrigin"
+        medication.doseAmount = 100
+        medication.doseUnit = "mg"
+
+        let rule = ScheduleRule.make(in: context, medication: medication)
+        rule.minutes = [7 * 60, 18 * 60]
+        rule.setAmount(125, forMinute: 7 * 60)
+        rule.setAmount(75, forMinute: 18 * 60)
+
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let eveningDose = calendar.date(byAdding: .minute, value: 18 * 60, to: today)!
+
+        let log = DoseLog.make(
+            in: context,
+            medication: medication,
+            scheduledAt: eveningDose,
+            status: .given,
+            personName: "Papa"
+        )
+        XCTAssertEqual(log.amountGiven, 75, "The evening dose is 75, not the medication's standard 100")
+
+        // Raised afterwards — the dose that is already in the child must not move.
+        rule.setAmount(90, forMinute: 18 * 60)
+        XCTAssertEqual(log.amountGiven, 75)
+    }
+
+    func testAnExtraDoseWithNoPlannedTimeTakesTheStandardAmount() throws {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.viewContext
+        let patient = Patient.makeDefault(in: context)
+        let medication = Medication.make(in: context, patient: patient)
+        medication.doseAmount = 100
+        let rule = ScheduleRule.make(in: context, medication: medication)
+        rule.minutes = [7 * 60]
+        rule.setAmount(125, forMinute: 7 * 60)
+
+        let log = DoseLog.make(
+            in: context,
+            medication: medication,
+            scheduledAt: nil,
+            status: .given,
+            personName: "Mama"
+        )
+        XCTAssertEqual(log.amountGiven, 100)
+    }
+
+    func testRemovingATimeTakesItsAmountWithIt() throws {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.viewContext
+        let patient = Patient.makeDefault(in: context)
+        let medication = Medication.make(in: context, patient: patient)
+        let rule = ScheduleRule.make(in: context, medication: medication)
+        rule.minutes = [7 * 60, 18 * 60]
+        rule.setAmount(125, forMinute: 7 * 60)
+        rule.setAmount(75, forMinute: 18 * 60)
+
+        rule.minutes = [18 * 60]
+        XCTAssertEqual(rule.amounts, [18 * 60: 75], "A time that is gone must not leave its amount behind")
+
+        // Re-added later, it starts out on the standard amount rather than on
+        // whatever was once typed for that minute.
+        rule.minutes = [7 * 60, 18 * 60]
+        XCTAssertNil(rule.amount(forMinute: 7 * 60))
+    }
+
+    func testClearingTheFieldReturnsTheTimeToTheStandardAmount() throws {
+        let controller = PersistenceController(inMemory: true)
+        let context = controller.viewContext
+        let patient = Patient.makeDefault(in: context)
+        let medication = Medication.make(in: context, patient: patient)
+        let rule = ScheduleRule.make(in: context, medication: medication)
+        rule.minutes = [7 * 60]
+        rule.setAmount(125, forMinute: 7 * 60)
+        XCTAssertEqual(rule.amountsOfDay, "420=125.0")
+
+        rule.setAmount(0, forMinute: 7 * 60)
+        XCTAssertNil(rule.amountsOfDay, "No entry at all, so nothing syncs a zero to the other iPhone")
+    }
+}

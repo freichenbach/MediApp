@@ -134,12 +134,12 @@ struct DoseSlotRow: View {
         .frame(width: 38, height: 38)
     }
 
+    /// The slot's own amount rather than the medication's: the same medicine
+    /// can be 125 mg in the morning and 75 in the evening. Once a dose has been
+    /// given the row shows what was given, so editing the plan today cannot
+    /// rewrite what the row said yesterday.
     private var doseText: String {
-        medication?.doseDescription ?? formattedDose
-    }
-
-    private var formattedDose: String {
-        Medication.doseDescription(amount: slot.medication.doseAmount, unit: slot.medication.doseUnit)
+        Medication.doseDescription(amount: slot.shownAmount, unit: slot.medication.doseUnit)
     }
 
     @ViewBuilder

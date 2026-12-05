@@ -69,7 +69,7 @@ struct MedicationEditView: View {
                 } header: {
                     Text("Dose")
                 } footer: {
-                    Text("The amount handed over at one scheduled time.")
+                    Text("The standard amount for one dose. Where a time differs — 125 in the morning, 75 in the evening — set it on that time under Schedule.")
                 }
 
                 Section("Notes for whoever gives it") {

@@ -49,13 +49,27 @@ struct ScheduleRuleSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(rule.minutes.isEmpty ? String(localized: "No times set") : ScheduleSummary.times(rule.minutes))
+            Text(timesDescription)
                 .font(.body)
                 .foregroundStyle(rule.minutes.isEmpty ? Color.secondary : Color.primary)
             Text(recurrenceDescription)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// "07:00, 18:00" while every dose is the same size, "07:00 · 125 mg,
+    /// 18:00 · 75 mg" once they are not. Naming the amounts only when they
+    /// differ keeps the common case short and the uncommon one unmissable.
+    private var timesDescription: String {
+        guard !rule.minutes.isEmpty else { return String(localized: "No times set") }
+        guard !rule.amounts.isEmpty else { return ScheduleSummary.times(rule.minutes) }
+        return ScheduleSummary.timesWithAmounts(
+            rule.minutes,
+            amounts: rule.amounts,
+            standard: rule.medication?.doseAmount ?? 0,
+            unit: rule.medication?.doseUnit ?? ""
+        )
     }
 
     private var recurrenceDescription: String {
@@ -77,17 +91,32 @@ struct ScheduleRuleEditor: View {
     @Environment(\.managedObjectContext) private var context
     @State private var newTime = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
 
+    /// What is in the amount fields while they are being typed in.
+    ///
+    /// Kept beside the rule rather than read back out of it: a field bound
+    /// straight through would lose "0." the moment it parses to nothing, and
+    /// the decimal point could never be typed.
+    @State private var amountTexts: [Int: String] = [:]
+
     private let calendar = Calendar.current
 
     var body: some View {
         Form {
             Section {
                 ForEach(rule.minutes, id: \.self) { minute in
-                    HStack {
+                    HStack(spacing: 8) {
                         Image(systemName: "clock")
                             .foregroundStyle(.secondary)
                         Text(timeLabel(for: minute))
-                        Spacer()
+                        Spacer(minLength: 8)
+                        TextField(standardAmountText, text: amountText(for: minute))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 70)
+                        if !unitLabel.isEmpty {
+                            Text(unitLabel)
+                                .foregroundStyle(.secondary)
+                        }
                         Button {
                             remove(minute)
                         } label: {
@@ -107,8 +136,9 @@ struct ScheduleRuleEditor: View {
             } header: {
                 Text("Times of day")
             } footer: {
-                Text("Each time becomes one line to tick off on the Today screen.")
+                Text("Each time becomes one line to tick off on the Today screen. The amount only needs filling in where it differs from the standard — 125 in the morning, 75 in the evening. Changing it applies to the doses still to come; what has already been ticked off keeps what was given.")
             }
+            .onAppear(perform: loadAmounts)
 
             Section("Repeat") {
                 Picker("Repeat", selection: Binding(
@@ -179,6 +209,36 @@ struct ScheduleRuleEditor: View {
         }
     }
 
+    // MARK: Amounts
+
+    /// The medication's standard amount, shown as the placeholder so an empty
+    /// field reads as "the usual" rather than as "nothing".
+    private var standardAmountText: String {
+        DecimalText.text(for: rule.medication?.doseAmount ?? 0)
+    }
+
+    private var unitLabel: String {
+        let unit = (rule.medication?.doseUnit ?? "").trimmingCharacters(in: .whitespaces)
+        return unit.isEmpty ? "" : DoseUnit.localizedName(for: unit)
+    }
+
+    private func loadAmounts() {
+        guard amountTexts.isEmpty else { return }
+        amountTexts = rule.amounts.mapValues { DecimalText.text(for: $0) }
+    }
+
+    private func amountText(for minute: Int) -> Binding<String> {
+        Binding(
+            get: { amountTexts[minute] ?? "" },
+            set: { typed in
+                amountTexts[minute] = typed
+                // An emptied field is not a dose of zero: it means this time
+                // takes the medication's standard amount again.
+                rule.setAmount(DecimalText.value(of: typed), forMinute: minute)
+            }
+        )
+    }
+
     // MARK: Actions
 
     private func timeLabel(for minute: Int) -> String {
@@ -199,6 +259,7 @@ struct ScheduleRuleEditor: View {
 
     private func remove(_ minute: Int) {
         rule.minutes = rule.minutes.filter { $0 != minute }
+        amountTexts.removeValue(forKey: minute)
     }
 
     private func toggle(_ weekday: Int) {

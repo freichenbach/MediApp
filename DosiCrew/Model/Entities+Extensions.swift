@@ -156,6 +156,14 @@ extension Medication {
         return medication
     }
 
+    /// What the plan says to give at `date`, falling back to the standard
+    /// amount — for an extra dose, which answers to no planned time, that is
+    /// all there is.
+    func plannedAmount(at date: Date?) -> Double {
+        guard let date else { return doseAmount }
+        return ScheduleEngine.plannedAmount(for: snapshot(), at: date)
+    }
+
     func snapshot() -> MedicationSnapshot {
         MedicationSnapshot(
             id: id ?? UUID(),
@@ -181,7 +189,35 @@ extension Medication {
 extension ScheduleRule {
     var minutes: [Int] {
         get { ScheduleEngine.parseMinutes(minutesOfDay) }
-        set { minutesOfDay = ScheduleEngine.encodeMinutes(newValue) }
+        set {
+            minutesOfDay = ScheduleEngine.encodeMinutes(newValue)
+            // A time that is gone takes its amount with it, or a later time
+            // reusing that minute would inherit a figure nobody entered for it.
+            let kept = Set(minutes)
+            amounts = amounts.filter { kept.contains($0.key) }
+        }
+    }
+
+    /// What to give at each time, where it differs from the medication's
+    /// standard amount. Times without an entry use that standard.
+    var amounts: [Int: Double] {
+        get { ScheduleEngine.parseAmounts(amountsOfDay) }
+        set {
+            let encoded = ScheduleEngine.encodeAmounts(newValue)
+            amountsOfDay = encoded.isEmpty ? nil : encoded
+        }
+    }
+
+    func amount(forMinute minute: Int) -> Double? { amounts[minute] }
+
+    func setAmount(_ amount: Double?, forMinute minute: Int) {
+        var all = amounts
+        if let amount, amount > 0 {
+            all[minute] = amount
+        } else {
+            all.removeValue(forKey: minute)
+        }
+        amounts = all
     }
 
     var firstMinute: Int? { minutes.first }
@@ -214,6 +250,7 @@ extension ScheduleRule {
     func snapshot() -> ScheduleRuleSnapshot {
         ScheduleRuleSnapshot(
             minutesOfDay: minutes,
+            amounts: amounts,
             recurrence: recurrenceEnum,
             intervalDays: Int(intervalDays),
             weekdayMask: Int(weekdayMask),
@@ -260,7 +297,10 @@ extension DoseLog {
         log.scheduledAt = scheduledAt
         log.takenAt = takenAt
         log.statusEnum = status
-        log.amountGiven = medication.doseAmount
+        // Frozen here, from the time this dose answers to. This is what keeps a
+        // later change to the plan off the doses already given: the record says
+        // what went in, not what the schedule says today.
+        log.amountGiven = medication.plannedAmount(at: scheduledAt)
         log.personName = personName
         log.personRecordName = nil
         return log

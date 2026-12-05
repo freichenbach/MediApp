@@ -197,7 +197,7 @@ actor NotificationScheduler {
 
         let content = UNMutableNotificationContent()
         content.title = medication.name
-        content.body = body(for: medication)
+        content.body = body(for: medication, at: slot.scheduledAt)
         content.categoryIdentifier = categoryIdentifier
         content.userInfo = userInfo(medicationID: medication.id, scheduledAt: slot.scheduledAt)
         content.threadIdentifier = medication.id.uuidString
@@ -248,11 +248,16 @@ actor NotificationScheduler {
 
     /// Names the child. With more than one child on the plan, "5 ml due" would
     /// be an invitation to dose the wrong one.
-    private static func body(for medication: MedicationSnapshot) -> String {
+    private static func body(for medication: MedicationSnapshot, at scheduledAt: Date) -> String {
         let name = medication.patientName.isEmpty
             ? String(localized: "your child")
             : medication.patientName
-        let dose = Medication.doseDescription(amount: medication.doseAmount, unit: medication.doseUnit)
+        // The amount of this time, not of the medication: a reminder that says
+        // 125 mg for the evening dose of 75 is worse than one that says nothing.
+        let dose = Medication.doseDescription(
+            amount: ScheduleEngine.plannedAmount(for: medication, at: scheduledAt),
+            unit: medication.doseUnit
+        )
         if dose.isEmpty {
             return String(localized: "Dose due for \(name).")
         }

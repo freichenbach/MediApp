@@ -193,13 +193,32 @@ struct MedicationRow: View {
 
     private var subtitle: String {
         var parts: [String] = []
-        let dose = medication.doseDescription
-        if !dose.isEmpty { parts.append(dose) }
         let times = medication.sortedRules.flatMap(\.minutes)
+        // One amount in front of the times would be a lie for a medication
+        // that is 125 in the morning and 75 at night, so those say it per time
+        // instead.
+        let amounts = medication.sortedRules.reduce(into: [Int: Double]()) { all, rule in
+            all.merge(rule.amounts) { first, _ in first }
+        }
+
+        if amounts.isEmpty {
+            let dose = medication.doseDescription
+            if !dose.isEmpty { parts.append(dose) }
+        }
+
         if times.isEmpty {
             parts.append(String(localized: "No schedule"))
-        } else {
+        } else if amounts.isEmpty {
             parts.append(ScheduleSummary.times(times))
+        } else {
+            parts.append(
+                ScheduleSummary.timesWithAmounts(
+                    times,
+                    amounts: amounts,
+                    standard: medication.doseAmount,
+                    unit: medication.doseUnit ?? ""
+                )
+            )
         }
         return parts.joined(separator: " · ")
     }
@@ -216,6 +235,23 @@ enum ScheduleSummary {
             return TimeText.of(date)
         }
         return formatted.joined(separator: ", ")
+    }
+
+    /// "07:00 · 125 mg, 18:00 · 75 mg" — for the medications whose doses are
+    /// not all the same size. Shared by the list row and the schedule row so
+    /// the two can never disagree about what is given when.
+    static func timesWithAmounts(
+        _ minutes: [Int],
+        amounts: [Int: Double],
+        standard: Double,
+        unit: String
+    ) -> String {
+        ScheduleEngine.normalizedMinutes(minutes).map { minute in
+            let time = times([minute])
+            let dose = Medication.doseDescription(amount: amounts[minute] ?? standard, unit: unit)
+            return dose.isEmpty ? time : "\(time) · \(dose)"
+        }
+        .joined(separator: ", ")
     }
 
     static func weekdayNames(_ weekdays: Set<Int>) -> String {

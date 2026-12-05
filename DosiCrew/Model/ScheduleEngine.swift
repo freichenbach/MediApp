@@ -8,6 +8,14 @@ import Foundation
 
 struct ScheduleRuleSnapshot: Equatable, Hashable {
     var minutesOfDay: [Int]
+    /// What to give at a particular time, keyed by minute of the day.
+    ///
+    /// Keyed rather than a list beside `minutesOfDay`, because the times are
+    /// sorted and de-duplicated on their way in: a parallel list would quietly
+    /// pair the evening amount with the morning dose the first time somebody
+    /// adds an earlier time. A minute without an entry gets the medication's
+    /// standard amount, which is what nearly every medication has.
+    var amounts: [Int: Double]
     var recurrence: Recurrence
     var intervalDays: Int
     var weekdayMask: Int
@@ -16,6 +24,7 @@ struct ScheduleRuleSnapshot: Equatable, Hashable {
 
     init(
         minutesOfDay: [Int],
+        amounts: [Int: Double] = [:],
         recurrence: Recurrence = .daily,
         intervalDays: Int = 1,
         weekdayMask: Int = ScheduleEngine.allWeekdaysMask,
@@ -23,6 +32,7 @@ struct ScheduleRuleSnapshot: Equatable, Hashable {
         endDate: Date? = nil
     ) {
         self.minutesOfDay = ScheduleEngine.normalizedMinutes(minutesOfDay)
+        self.amounts = amounts.filter { $0.value > 0 }
         self.recurrence = recurrence
         self.intervalDays = max(1, intervalDays)
         self.weekdayMask = weekdayMask
@@ -124,12 +134,26 @@ struct PlannedSlot: Hashable {
     var scheduledAt: Date
 }
 
+/// One time of day a medication is planned for, and what is to be given then.
+///
+/// `amount` is nil where the schedule says nothing special, which is not the
+/// same as zero: the medication's standard amount applies.
+struct PlannedTime: Equatable {
+    var minute: Int
+    var date: Date
+    var amount: Double?
+}
+
 /// One planned dose on a given day, together with everything that was logged
 /// against it.
 struct DaySlot: Identifiable {
     var medication: MedicationSnapshot
     var scheduledAt: Date
     var logs: [DoseLogSnapshot]
+    /// What the plan says for *this* time — 125 mg in the morning where the
+    /// evening is 75. Defaults to nothing so the medication's standard amount
+    /// stands in for every caller that does not care.
+    var plannedAmount: Double = 0
 
     var id: String { "\(medication.id.uuidString)@\(scheduledAt.timeIntervalSinceReferenceDate)" }
 
@@ -149,6 +173,17 @@ struct DaySlot: Identifiable {
     }
 
     var status: DoseStatus? { resolvedLog?.status }
+
+    /// What the row says, and the one rule the amounts have to obey: once a
+    /// dose has been given, it shows what was given. Changing the plan after
+    /// the fact may move the open doses; it may never rewrite the one that is
+    /// already in the child.
+    var shownAmount: Double {
+        if let log = resolvedLog, log.status == .given, log.amountGiven > 0 {
+            return log.amountGiven
+        }
+        return plannedAmount
+    }
 
     func isOverdue(now: Date, grace: TimeInterval = 30 * 60) -> Bool {
         !isDone && now.timeIntervalSince(scheduledAt) > grace
@@ -219,6 +254,34 @@ enum ScheduleEngine {
         normalizedMinutes(minutes).map(String.init).joined(separator: ",")
     }
 
+    /// Parses the per-time amounts (`"420=125,1080=75"`: 125 at 07:00, 75 at
+    /// 18:00). Written with `Double`'s own description, so it reads the same
+    /// whether the person who typed it had a comma or a point on their keyboard.
+    ///
+    /// Anything unparseable is dropped rather than read as zero — a dose of
+    /// nothing is not a safer guess than the medication's standard amount.
+    static func parseAmounts(_ raw: String?) -> [Int: Double] {
+        guard let raw, !raw.isEmpty else { return [:] }
+        var result: [Int: Double] = [:]
+        for piece in raw.split(separator: ",") {
+            let halves = piece.split(separator: "=", maxSplits: 1)
+            guard halves.count == 2,
+                  let minute = Int(halves[0].trimmingCharacters(in: .whitespaces)),
+                  let amount = Double(halves[1].trimmingCharacters(in: .whitespaces)),
+                  amount > 0 else { continue }
+            result[min(max(minute, 0), 24 * 60 - 1)] = amount
+        }
+        return result
+    }
+
+    static func encodeAmounts(_ amounts: [Int: Double]) -> String {
+        amounts
+            .filter { $0.value > 0 }
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value)" }
+            .joined(separator: ",")
+    }
+
     static func weekdayMask(for weekdays: Set<Int>) -> Int {
         weekdays.reduce(0) { $0 | (1 << (($1 - 1) % 7)) }
     }
@@ -259,31 +322,66 @@ enum ScheduleEngine {
 
     /// The concrete times `rule` fires on `day`.
     static func slotTimes(for rule: ScheduleRuleSnapshot, on day: Date, calendar: Calendar) -> [Date] {
+        plannedTimes(for: rule, on: day, calendar: calendar).map(\.date)
+    }
+
+    static func plannedTimes(for rule: ScheduleRuleSnapshot, on day: Date, calendar: Calendar) -> [PlannedTime] {
         guard self.rule(rule, occursOn: day, calendar: calendar) else { return [] }
         let start = calendar.startOfDay(for: day)
         return rule.minutesOfDay.compactMap { minute in
             // `bySettingHour` skips forward over a DST gap instead of returning
             // a time that does not exist on that day.
-            calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: start)
+            guard let date = calendar.date(
+                bySettingHour: minute / 60, minute: minute % 60, second: 0, of: start
+            ) else { return nil }
+            return PlannedTime(minute: minute, date: date, amount: rule.amounts[minute])
         }
     }
 
     /// All planned times for one medication on `day`, de-duplicated across
     /// overlapping rules and sorted.
     static func slotTimes(for medication: MedicationSnapshot, on day: Date, calendar: Calendar) -> [Date] {
+        plannedTimes(for: medication, on: day, calendar: calendar).map(\.date)
+    }
+
+    /// The same list, each time carrying what is to be given at it.
+    ///
+    /// Where two rules name the same time, the first one that states an amount
+    /// decides — the same first-one-wins the de-duplication has always used.
+    static func plannedTimes(for medication: MedicationSnapshot, on day: Date, calendar: Calendar) -> [PlannedTime] {
         guard !medication.isArchived else { return [] }
         let target = calendar.startOfDay(for: day)
         if let start = medication.startDate, target < calendar.startOfDay(for: start) { return [] }
         if let end = medication.endDate, target > calendar.startOfDay(for: end) { return [] }
 
         var seen = Set<Date>()
-        var result: [Date] = []
+        var result: [PlannedTime] = []
         for rule in medication.rules {
-            for date in slotTimes(for: rule, on: day, calendar: calendar) where seen.insert(date).inserted {
-                result.append(date)
+            for planned in plannedTimes(for: rule, on: day, calendar: calendar) {
+                if seen.insert(planned.date).inserted {
+                    result.append(planned)
+                } else if let amount = planned.amount,
+                          let index = result.firstIndex(where: { $0.date == planned.date }),
+                          result[index].amount == nil {
+                    result[index].amount = amount
+                }
             }
         }
-        return result.sorted()
+        return result.sorted { $0.date < $1.date }
+    }
+
+    /// What is planned for the dose at exactly `date`.
+    ///
+    /// Matched on the full date rather than on the minute of the day, so a time
+    /// that daylight saving pushed forward still finds its own amount.
+    static func plannedAmount(
+        for medication: MedicationSnapshot,
+        at date: Date,
+        calendar: Calendar = .current
+    ) -> Double {
+        plannedTimes(for: medication, on: date, calendar: calendar)
+            .first { $0.date == date }?
+            .amount ?? medication.doseAmount
     }
 
     // MARK: Day plan
@@ -305,7 +403,8 @@ enum ScheduleEngine {
 
         for medication in medications {
             let candidates = logsByMedication[medication.id] ?? []
-            for time in slotTimes(for: medication, on: day, calendar: calendar) {
+            for planned in plannedTimes(for: medication, on: day, calendar: calendar) {
+                let time = planned.date
                 let matching = candidates.filter { log in
                     guard let scheduled = log.scheduledAt else { return false }
                     return abs(scheduled.timeIntervalSince(time)) <= slotMatchTolerance
@@ -315,7 +414,8 @@ enum ScheduleEngine {
                     DaySlot(
                         medication: medication,
                         scheduledAt: time,
-                        logs: matching.sorted { ($0.takenAt ?? .distantPast) < ($1.takenAt ?? .distantPast) }
+                        logs: matching.sorted { ($0.takenAt ?? .distantPast) < ($1.takenAt ?? .distantPast) },
+                        plannedAmount: planned.amount ?? medication.doseAmount
                     )
                 )
             }

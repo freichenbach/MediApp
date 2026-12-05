@@ -54,6 +54,7 @@
         <relationship name="medications" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Medication" inverseName="patient" inverseEntity="Medication"/>
     </entity>
     <entity name="ScheduleRule" representedClassName="ScheduleRule" syncable="YES" codeGenerationType="class">
+        <attribute name="amountsOfDay" optional="YES" attributeType="String"/>
         <attribute name="endDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="intervalDays" optional="YES" attributeType="Integer 16" defaultValueString="1" usesScalarValueType="YES"/>

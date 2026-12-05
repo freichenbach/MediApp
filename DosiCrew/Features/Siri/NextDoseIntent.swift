@@ -69,7 +69,13 @@ struct NextDoseIntent: AppIntent {
         medication: MedicationSnapshot
     ) -> LocalizedStringResource {
         let time = TimeText.of(slot.scheduledAt)
-        let dose = Medication.doseDescription(amount: medication.doseAmount, unit: medication.doseUnit)
+        // The amount of this very time: a medication can be 125 mg in the
+        // morning and 75 in the evening, and Siri is read out while somebody
+        // has their hands full, with nothing on screen to correct it.
+        let dose = Medication.doseDescription(
+            amount: ScheduleEngine.plannedAmount(for: medication, at: slot.scheduledAt),
+            unit: medication.doseUnit
+        )
         let what = dose.isEmpty ? medication.name : "\(dose) \(medication.name)"
         let name = medication.patientName.isEmpty
             ? String(localized: "your child")
