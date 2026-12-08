@@ -1521,3 +1521,191 @@ final class RecordedAmountTests: XCTestCase {
         XCTAssertNil(rule.amountsOfDay, "No entry at all, so nothing syncs a zero to the other iPhone")
     }
 }
+
+// MARK: - Was Home Assistant zu sehen bekommt
+
+/// The message is a state, not a stream of events: every send describes the
+/// whole day. These tests hold what that state says, because the numbers end up
+/// in automations somebody writes by hand and then stops checking.
+final class HomeAssistantPayloadTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
+
+    private func date(_ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: hour, minute: minute))!
+    }
+
+    private let medicationID = UUID()
+
+    /// Twice a day, 125 in the morning and 75 in the evening.
+    private func lamotrigin() -> MedicationSnapshot {
+        MedicationSnapshot(
+            id: medicationID,
+            name: "Lamotrigin",
+            doseAmount: 100,
+            doseUnit: "mg",
+            rules: [
+                ScheduleRuleSnapshot(
+                    minutesOfDay: [7 * 60, 18 * 60],
+                    amounts: [7 * 60: 125, 18 * 60: 75]
+                )
+            ]
+        )
+    }
+
+    private func build(logs: [DoseLogSnapshot], now: Date) -> HomeAssistantPayload.Child {
+        HomeAssistantPayload.build(
+            children: [
+                HomeAssistantPayload.ChildInput(
+                    name: "Tanok",
+                    medications: [lamotrigin()],
+                    logs: logs
+                )
+            ],
+            now: now,
+            calendar: calendar
+        ).children[0]
+    }
+
+    func testTheMorningIsGivenAndTheEveningIsStillOpen() {
+        let given = DoseLogSnapshot(
+            medicationID: medicationID,
+            scheduledAt: date(7),
+            takenAt: date(7, 5),
+            status: .given,
+            amountGiven: 125,
+            personName: "Frank"
+        )
+        let child = build(logs: [given], now: date(12))
+
+        XCTAssertEqual(child.name, "Tanok")
+        XCTAssertEqual(child.given, 1)
+        XCTAssertEqual(child.open, 1)
+        XCTAssertEqual(child.overdue, 0)
+        XCTAssertEqual(child.today.count, 2)
+        XCTAssertEqual(child.today[0].state, .given)
+        XCTAssertEqual(child.today[0].by, "Frank")
+        XCTAssertEqual(child.today[1].state, .open)
+        XCTAssertNil(child.today[1].by, "Nobody has ticked the evening off yet")
+    }
+
+    /// The amounts differ by time, and an automation that announces the wrong
+    /// one is worse than one that stays quiet.
+    func testEachDoseCarriesItsOwnAmount() {
+        let child = build(logs: [], now: date(6))
+        XCTAssertEqual(child.today.map(\.amount), ["125 mg", "75 mg"])
+        XCTAssertEqual(child.next?.amount, "125 mg")
+    }
+
+    func testTheNextDoseIsTheNextOneStillToCome() {
+        // Half past eight: the morning dose is open and overdue, the evening is
+        // still ahead.
+        let child = build(logs: [], now: date(8, 30))
+        XCTAssertEqual(child.open, 2)
+        XCTAssertEqual(child.overdue, 1, "The morning is past its time")
+        XCTAssertEqual(child.next?.at, date(18), "Overdue has its own number; next means next")
+        XCTAssertEqual(child.next?.medication, "Lamotrigin")
+    }
+
+    func testAfterTheLastDoseThereIsNoNextOne() {
+        let both = [
+            DoseLogSnapshot(medicationID: medicationID, scheduledAt: date(7), takenAt: date(7), status: .given, amountGiven: 125),
+            DoseLogSnapshot(medicationID: medicationID, scheduledAt: date(18), takenAt: date(18), status: .given, amountGiven: 75)
+        ]
+        let child = build(logs: both, now: date(20))
+        XCTAssertEqual(child.given, 2)
+        XCTAssertEqual(child.open, 0)
+        XCTAssertNil(child.next)
+    }
+
+    func testASkippedDoseIsNotCountedAsGivenAndNotAsOpen() {
+        let skipped = DoseLogSnapshot(
+            medicationID: medicationID,
+            scheduledAt: date(7),
+            takenAt: date(7, 10),
+            status: .skipped
+        )
+        let child = build(logs: [skipped], now: date(12))
+        XCTAssertEqual(child.skipped, 1)
+        XCTAssertEqual(child.given, 0)
+        XCTAssertEqual(child.open, 1)
+    }
+
+    /// An unplanned dose is reported, because it went into the child — but it
+    /// answers no planned time, so it must not inflate "given".
+    func testAnExtraDoseIsReportedSeparately() {
+        let extra = DoseLogSnapshot(
+            medicationID: medicationID,
+            scheduledAt: nil,
+            takenAt: date(22, 34),
+            status: .given,
+            amountGiven: 100,
+            personName: "Frank"
+        )
+        let child = build(logs: [extra], now: date(23))
+        XCTAssertEqual(child.given, 0)
+        XCTAssertEqual(child.today.last?.state, .extra)
+        XCTAssertEqual(child.today.last?.by, "Frank")
+    }
+
+    func testTheDosesOfTheDayComeInOrder() {
+        let extra = DoseLogSnapshot(
+            medicationID: medicationID,
+            scheduledAt: nil,
+            takenAt: date(12),
+            status: .given,
+            amountGiven: 100
+        )
+        let child = build(logs: [extra], now: date(23))
+        XCTAssertEqual(child.today.map(\.at), [date(7), date(12), date(18)])
+    }
+
+    // MARK: Encoding
+
+    /// Snake case and ISO timestamps: that is what a Home Assistant template
+    /// reads, and renaming a key later silently breaks somebody's automation.
+    func testTheKeysAreTheOnesTemplatesWillUse() throws {
+        let body = HomeAssistantPayload.build(
+            children: [
+                HomeAssistantPayload.ChildInput(name: "Tanok", medications: [lamotrigin()], logs: [])
+            ],
+            now: date(6),
+            calendar: calendar
+        )
+        let json = String(data: try HomeAssistantPayload.encoded(body), encoding: .utf8) ?? ""
+
+        XCTAssertTrue(json.contains("\"sent_at\""))
+        XCTAssertTrue(json.contains("\"children\""))
+        XCTAssertTrue(json.contains("\"overdue\""))
+        XCTAssertTrue(json.contains("\"next\""))
+        XCTAssertTrue(json.contains("\"2026-12-08T"), "Timestamps go out as ISO 8601")
+        XCTAssertFalse(json.contains("sentAt"), "Camel case would reach the templates unchanged")
+    }
+}
+
+// MARK: - Die Adresse des Webhooks
+
+final class HomeAssistantAddressTests: XCTestCase {
+
+    /// Plain HTTP would put a child's medication plan on the wire in the clear.
+    /// Home Assistant behind a reverse proxy has a real certificate, so there is
+    /// nothing to give up by insisting.
+    func testOnlyHttpsIsAccepted() {
+        XCTAssertNotNil(HomeAssistantSettings.url(from: "https://ha.example.org/api/webhook/abc123"))
+        XCTAssertNil(HomeAssistantSettings.url(from: "http://ha.example.org/api/webhook/abc123"))
+        XCTAssertNil(HomeAssistantSettings.url(from: "ha.example.org/api/webhook/abc123"))
+        XCTAssertNil(HomeAssistantSettings.url(from: ""))
+        XCTAssertNil(HomeAssistantSettings.url(from: "   "))
+    }
+
+    func testSurroundingSpaceIsForgiven() {
+        // Pasted addresses arrive with a trailing newline more often than not.
+        XCTAssertNotNil(
+            HomeAssistantSettings.url(from: "  https://ha.example.org/api/webhook/abc123\n")
+        )
+    }
+}

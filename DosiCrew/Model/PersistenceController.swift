@@ -428,6 +428,12 @@ final class PersistenceController {
 
         do {
             try context.save()
+            // Every change worth storing is a change worth telling Home
+            // Assistant about — a ticked dose, an edited plan, a merge from the
+            // other iPhone. Hooked to the save rather than to each screen so
+            // that no path can be forgotten; the bridge itself does nothing
+            // unless somebody switched it on, and swallows a burst of saves.
+            HomeAssistantBridge.shared.nudge()
             return true
         } catch {
             Self.logger.error("Save failed: \(error.localizedDescription)")

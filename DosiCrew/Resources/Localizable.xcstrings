@@ -737,6 +737,29 @@
         }
       }
     },
+    "At home": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Hause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En casa"
+          }
+        }
+      }
+    },
     "Atonic (drop attack)": {
       "extractionState": "manual",
       "localizations": {
@@ -2439,6 +2462,98 @@
         }
       }
     },
+    "Hand today's plan to your own Home Assistant, so the open doses can show up on a display or be announced in the kitchen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt den heutigen Plan an dein eigenes Home Assistant weiter, damit die offenen Gaben auf einem Display stehen oder in der Küche angesagt werden können."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand today's plan to your own Home Assistant, so the open doses can show up on a display or be announced in the kitchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasa el plan de hoy a tu propio Home Assistant, para que las tomas pendientes aparezcan en una pantalla o se anuncien en la cocina."
+          }
+        }
+      }
+    },
+    "Home Assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant"
+          }
+        }
+      }
+    },
+    "Home Assistant answered with %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant hat mit %lld geantwortet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant answered with %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant ha respondido con %lld."
+          }
+        }
+      }
+    },
+    "Home Assistant took it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant hat es angenommen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant took it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant lo ha aceptado."
+          }
+        }
+      }
+    },
     "I have no medications for %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -2458,6 +2573,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay medicamentos para %@."
+          }
+        }
+      }
+    },
+    "In Home Assistant: create an automation with a webhook trigger, then copy the address it shows. It has to start with https.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Home Assistant eine Automatisierung mit Webhook-Auslöser anlegen und die angezeigte Adresse kopieren. Sie muss mit https beginnen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Home Assistant: create an automation with a webhook trigger, then copy the address it shows. It has to start with https."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Home Assistant, crea una automatización con un disparador de webhook y copia la dirección que muestra. Tiene que empezar por https."
           }
         }
       }
@@ -2596,6 +2734,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver a hoy"
+          }
+        }
+      }
+    },
+    "Kept in the keychain of this iPhone, not in the settings file. Whoever has this address can write into your Home Assistant, so treat it like a password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liegt im Schlüsselbund dieses iPhones, nicht in der Einstellungsdatei. Wer diese Adresse hat, kann in dein Home Assistant schreiben — behandle sie wie ein Passwort."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept in the keychain of this iPhone, not in the settings file. Whoever has this address can write into your Home Assistant, so treat it like a password."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda en el llavero de este iPhone, no en el archivo de ajustes. Quien tenga esta dirección puede escribir en tu Home Assistant: trátala como una contraseña."
           }
         }
       }
@@ -3332,6 +3493,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noche"
+          }
+        }
+      }
+    },
+    "No address yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Adresse."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No address yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay dirección."
+          }
+        }
+      }
+    },
+    "No answer from Home Assistant.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Antwort von Home Assistant."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer from Home Assistant."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta de Home Assistant."
           }
         }
       }
@@ -4785,6 +4992,75 @@
         }
       }
     },
+    "Send to Home Assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Home Assistant senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to Home Assistant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar a Home Assistant"
+          }
+        }
+      }
+    },
+    "Sending…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviando…"
+          }
+        }
+      }
+    },
+    "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet wird beim Abhaken einer Gabe, beim Öffnen der App und wenn eine Änderung vom anderen iPhone eintrifft. Bei geschlossener App lässt iOS kein Senden zu — was Home Assistant zeigt, ist also so frisch wie die letzte Benutzung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se envía al marcar una toma, al abrir la app y cuando llega un cambio desde el otro iPhone. iOS no deja enviar con la app cerrada, así que lo que muestra Home Assistant es tan reciente como el último uso."
+          }
+        }
+      }
+    },
     "Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -5360,6 +5636,29 @@
         }
       }
     },
+    "Test the connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test the connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar la conexión"
+          }
+        }
+      }
+    },
     "That child is no longer in the plan.": {
       "extractionState": "manual",
       "localizations": {
@@ -5379,6 +5678,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese niño ya no está en el plan."
+          }
+        }
+      }
+    },
+    "That is not an https address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine https-Adresse."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not an https address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa no es una dirección https."
           }
         }
       }
@@ -5609,6 +5931,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo abrir el plan y no se registró nada. Márcalo en DosiCrew."
+          }
+        }
+      }
+    },
+    "The plan could not be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan konnte nicht gelesen werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan could not be read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido leer el plan."
           }
         }
       }
@@ -6188,6 +6533,29 @@
         }
       }
     },
+    "Webhook address": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhook-Adresse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhook address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección del webhook"
+          }
+        }
+      }
+    },
     "Weekdays": {
       "extractionState": "manual",
       "localizations": {
@@ -6230,6 +6598,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bienvenido"
+          }
+        }
+      }
+    },
+    "What goes across: the child's name, the medication, the amount and the time, and who ticked a dose off. That is health data about your child leaving iCloud for a server of your own — which is why this is off until you switch it on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hinübergeht: der Name des Kindes, das Medikament, die Menge und die Uhrzeit, und wer eine Gabe abgehakt hat. Das sind Gesundheitsdaten über dein Kind, die iCloud verlassen und auf einem eigenen Server landen — deshalb ist es aus, bis du es einschaltest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes across: the child's name, the medication, the amount and the time, and who ticked a dose off. That is health data about your child leaving iCloud for a server of your own — which is why this is off until you switch it on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se envía: el nombre del niño, el medicamento, la cantidad y la hora, y quién marcó una toma. Son datos de salud de tu hijo que salen de iCloud hacia un servidor propio; por eso está desactivado hasta que tú lo actives."
           }
         }
       }
@@ -6575,6 +6966,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "p. ej. con comida"
+          }
+        }
+      }
+    },
+    "https://…/api/webhook/…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://…/api/webhook/…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://…/api/webhook/…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://…/api/webhook/…"
           }
         }
       }

@@ -48,6 +48,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// device stops nagging about a dose that has already been given.
     @objc private func storeRemoteChange(_ notification: Notification) {
         Task { await NotificationScheduler.shared.reschedule() }
+        // A merge is not a save on this device, so the hook in the persistence
+        // controller never fires for it — and this is exactly the case Home
+        // Assistant is wanted for: the other parent ticked a dose off.
+        HomeAssistantBridge.shared.nudge()
     }
 
     func application(

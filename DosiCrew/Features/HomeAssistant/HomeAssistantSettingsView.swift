@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// Where the webhook address is entered, and the one button that says whether
+/// it works.
+///
+/// The test matters more than it looks: the usual failure is not a typo but a
+/// web application firewall in front of Home Assistant that turns the message
+/// away. Without a button here, that shows up as "the dashboard stays empty"
+/// and takes an evening to find.
+struct HomeAssistantSettingsView: View {
+
+    @State private var webhook: String = ""
+    @State private var isOn: Bool = false
+    @State private var testing = false
+    @State private var result: TestResult?
+
+    private enum TestResult {
+        case ok
+        case failed(String)
+    }
+
+    private var address: URL? { HomeAssistantSettings.url(from: webhook) }
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("https://…/api/webhook/…", text: $webhook, axis: .vertical)
+                    .lineLimit(1...3)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .font(.footnote.monospaced())
+                    .onChange(of: webhook) { _, newValue in
+                        HomeAssistantSettings.setWebhookText(newValue)
+                        result = nil
+                    }
+            } header: {
+                Text("Webhook address")
+            } footer: {
+                if webhook.isEmpty {
+                    Text("In Home Assistant: create an automation with a webhook trigger, then copy the address it shows. It has to start with https.")
+                } else if address == nil {
+                    Label("That is not an https address.", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("Kept in the keychain of this iPhone, not in the settings file. Whoever has this address can write into your Home Assistant, so treat it like a password.")
+                }
+            }
+
+            Section {
+                Toggle("Send to Home Assistant", isOn: $isOn)
+                    .disabled(address == nil)
+                    .onChange(of: isOn) { _, newValue in
+                        HomeAssistantSettings.isOn = newValue
+                        if newValue { HomeAssistantBridge.shared.nudge() }
+                    }
+
+                Button {
+                    runTest()
+                } label: {
+                    if testing {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Sending…")
+                        }
+                    } else {
+                        Label("Test the connection", systemImage: "arrow.up.circle")
+                    }
+                }
+                .disabled(address == nil || testing)
+
+                switch result {
+                case .ok:
+                    Label("Home Assistant took it.", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .font(.footnote)
+                case .failed(let message):
+                    Label(message, systemImage: "xmark.circle.fill")
+                        .foregroundStyle(.orange)
+                        .font(.footnote)
+                case nil:
+                    EmptyView()
+                }
+            } footer: {
+                Text("Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app.")
+            }
+
+            Section {
+                Text("What goes across: the child's name, the medication, the amount and the time, and who ticked a dose off. That is health data about your child leaving iCloud for a server of your own — which is why this is off until you switch it on.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Please note")
+            }
+        }
+        .navigationTitle("Home Assistant")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // Read once rather than binding straight through: the field is
+            // being typed into, and a keychain round trip per keystroke would
+            // be both pointless and slow.
+            if webhook.isEmpty { webhook = HomeAssistantSettings.webhookText }
+            isOn = HomeAssistantSettings.isOn
+        }
+    }
+
+    private func runTest() {
+        guard let address else { return }
+        testing = true
+        result = nil
+        Task {
+            let outcome = await HomeAssistantBridge.shared.sendNow(to: address)
+            await MainActor.run {
+                testing = false
+                switch outcome {
+                case .sent: result = .ok
+                case .notConfigured: result = .failed(String(localized: "No address yet."))
+                case .failed(let message): result = .failed(message)
+                }
+            }
+        }
+    }
+}

@@ -92,6 +92,18 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        HomeAssistantSettingsView()
+                    } label: {
+                        Label("Home Assistant", systemImage: "house")
+                    }
+                } header: {
+                    Text("At home")
+                } footer: {
+                    Text("Hand today's plan to your own Home Assistant, so the open doses can show up on a display or be announced in the kitchen.")
+                }
+
+                Section {
                     Text("DosiCrew helps you organise who gives what and when. It does not check doses, interactions or contraindications — that stays with your doctor or pharmacist.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

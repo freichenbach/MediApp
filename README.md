@@ -679,6 +679,70 @@ verschwinden.
 Noch nicht fällige Gaben bleiben außen vor, mit einer halben Stunde Karenz —
 sonst stünde die Gabe in zwanzig Minuten schon als Lücke im Bericht.
 
+## Home Assistant
+
+Unter *Einstellungen → Zu Hause → Home Assistant* kann die App den heutigen Plan
+an ein eigenes Home Assistant schicken: offene, gegebene und überfällige Gaben
+je Kind, dazu die nächste fällige Gabe mit Medikament, Menge und Uhrzeit.
+Gedacht für das, was das iPhone nicht kann — eine Ansage in der Küche, eine
+Karte auf dem Display im Flur.
+
+Standardmäßig aus. Es gehen Gesundheitsdaten über ein Kind an einen eigenen
+Server, und das soll eine bewusste Entscheidung bleiben.
+
+**In Home Assistant**, zwei Blöcke in der `configuration.yaml`. Der erste nimmt
+die Nachricht an:
+
+```yaml
+automation:
+  - alias: DosiCrew empfangen
+    trigger:
+      - platform: webhook
+        webhook_id: !secret dosicrew_webhook
+    action:
+      - event: dosicrew_update
+        event_data: "{{ trigger.json }}"
+```
+
+Der zweite macht Entitäten daraus. Ereignisgesteuerte Template-Sensoren, weil
+die einen Neustart überleben — ein per REST gesetzter Zustand ist danach weg:
+
+```yaml
+template:
+  - trigger:
+      - platform: event
+        event_type: dosicrew_update
+    sensor:
+      - name: "Offene Gaben"
+        state: "{{ trigger.event.data.children[0].open }}"
+      - name: "Überfällige Gaben"
+        state: "{{ trigger.event.data.children[0].overdue }}"
+      - name: "Nächste Gabe"
+        device_class: timestamp
+        state: "{{ trigger.event.data.children[0].next.at }}"
+```
+
+Die Adresse aus dem Webhook-Auslöser kommt in der App unter *Webhook-Adresse*
+hinein. Sie liegt im Schlüsselbund, nicht in den Einstellungen, denn wer sie
+hat, kann in dieses Home Assistant schreiben. Nur `https` wird angenommen.
+
+**Hinter einer Firewall mit Web Application Firewall** — etwa Sophos Web Server
+Protection — ist der häufigste Fehlschlag ein **403, der von der Firewall kommt
+und wie einer von Home Assistant aussieht**. Der Regelsatz ist für Browser
+gebaut; ein JSON-POST fällt auf. Im Reverse-Proxy-Protokoll steht die Rule ID,
+die ausgelöst hat; die gehört in der Schutzrichtlinie unter *Skip filter rules*
+eingetragen — diese eine, nicht ein ganzer Prüfbereich. Außerdem für den
+Webhook-Pfad prüfen: *Static URL hardening* und *Form hardening* aus, und keine
+Reverse-Proxy-Anmeldung davor, denn eine App füllt kein Anmeldeformular aus.
+Der Knopf *Verbindung prüfen* in der App nennt den Statuscode, statt ihn zu
+verschlucken.
+
+**Was die App nicht kann:** senden, während sie geschlossen ist. iOS lässt das
+nicht zu. Gesendet wird beim Abhaken, beim Öffnen und wenn eine Änderung aus
+iCloud eintrifft. Was Home Assistant zeigt, ist also so frisch wie die letzte
+Benutzung — gut genug für Anzeige und Ansage, kein Ersatz für die Erinnerung
+auf dem iPhone.
+
 ## Grenzen
 
 - Alle Beteiligten brauchen ein iPhone mit iCloud-Anmeldung. Kein Android, kein Web.

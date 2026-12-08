@@ -18,6 +18,9 @@ struct DosiCrewApp: App {
             // Coming back to the foreground is the cheapest moment to notice that
             // someone else already gave a dose while the app was closed.
             Task { await NotificationScheduler.shared.reschedule() }
+            // And the moment at which Home Assistant is most likely out of date,
+            // because nothing could be sent while the app was closed.
+            HomeAssistantBridge.shared.nudge()
         }
     }
 }
