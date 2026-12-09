@@ -71,7 +71,12 @@ struct HomeAssistantSettingsView: View {
 
                 switch result {
                 case .ok:
-                    Label("Home Assistant took it.", systemImage: "checkmark.circle.fill")
+                    // Deliberately not "Home Assistant has it": a webhook
+                    // answers 200 whether it acted on the message or threw it
+                    // away — for instance because its trigger only counts on the
+                    // home network. Claiming delivery here would be a lie the
+                    // app cannot check.
+                    Label("The address accepted it (200). Whether Home Assistant used it shows only in its own entities — a webhook answers 200 either way.", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                         .font(.footnote)
                 case .failed(let message):
@@ -82,7 +87,7 @@ struct HomeAssistantSettingsView: View {
                     EmptyView()
                 }
             } footer: {
-                Text("Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app.")
+                Text("Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app — and, if its webhook only counts on the home network, as fresh as the last time somebody used it there.")
             }
 
             Section {

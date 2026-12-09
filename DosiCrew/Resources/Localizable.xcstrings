@@ -2531,29 +2531,6 @@
         }
       }
     },
-    "Home Assistant took it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home Assistant hat es angenommen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home Assistant took it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home Assistant lo ha aceptado."
-          }
-        }
-      }
-    },
     "I have no medications for %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -5038,25 +5015,25 @@
         }
       }
     },
-    "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app.": {
+    "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app — and, if its webhook only counts on the home network, as fresh as the last time somebody used it there.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesendet wird beim Abhaken einer Gabe, beim Öffnen der App und wenn eine Änderung vom anderen iPhone eintrifft. Bei geschlossener App lässt iOS kein Senden zu — was Home Assistant zeigt, ist also so frisch wie die letzte Benutzung."
+            "value": "Gesendet wird beim Abhaken einer Gabe, beim Öffnen der App und wenn eine Änderung vom anderen iPhone eintrifft. Bei geschlossener App lässt iOS kein Senden zu — was Home Assistant zeigt, ist also so frisch wie die letzte Benutzung, und falls sein Webhook nur im Heimnetz gilt, so frisch wie die letzte Benutzung dort."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app."
+            "value": "Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app — and, if its webhook only counts on the home network, as fresh as the last time somebody used it there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se envía al marcar una toma, al abrir la app y cuando llega un cambio desde el otro iPhone. iOS no deja enviar con la app cerrada, así que lo que muestra Home Assistant es tan reciente como el último uso."
+            "value": "Se envía al marcar una toma, al abrir la app y cuando llega un cambio desde el otro iPhone. iOS no deja enviar con la app cerrada, así que lo que muestra Home Assistant es tan reciente como el último uso, y si su webhook solo vale en la red de casa, tan reciente como el último uso allí."
           }
         }
       }
@@ -5724,6 +5701,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "El PDF contiene datos de salud de su hijo. Solo llega adonde usted lo envíe."
+          }
+        }
+      }
+    },
+    "The address accepted it (200). Whether Home Assistant used it shows only in its own entities — a webhook answers 200 either way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Adresse hat angenommen (200). Ob Home Assistant die Nachricht verwendet hat, zeigen nur seine eigenen Entitäten — ein Webhook antwortet so oder so mit 200."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address accepted it (200). Whether Home Assistant used it shows only in its own entities — a webhook answers 200 either way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dirección la ha aceptado (200). Si Home Assistant la ha usado solo se ve en sus propias entidades: un webhook responde 200 en cualquier caso."
           }
         }
       }

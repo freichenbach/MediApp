@@ -701,8 +701,14 @@ automation:
         webhook_id: !secret dosicrew_webhook
     action:
       - event: dosicrew_update
-        event_data: "{{ trigger.json }}"
+        event_data:
+          sent_at: "{{ trigger.json.sent_at }}"
+          children: "{{ trigger.json.children }}"
 ```
+
+`event_data: "{{ trigger.json }}"` wäre kürzer und funktioniert nicht: Home
+Assistant erwartet dort eine Zuordnung, keine Vorlage, die eine zurückgibt.
+Die Felder gehen deshalb einzeln hinüber.
 
 Der zweite macht Entitäten daraus. Ereignisgesteuerte Template-Sensoren, weil
 die einen Neustart überleben — ein per REST gesetzter Zustand ist danach weg:
@@ -736,6 +742,23 @@ Webhook-Pfad prüfen: *Static URL hardening* und *Form hardening* aus, und keine
 Reverse-Proxy-Anmeldung davor, denn eine App füllt kein Anmeldeformular aus.
 Der Knopf *Verbindung prüfen* in der App nennt den Statuscode, statt ihn zu
 verschlucken.
+
+**Ein 200 ist kein Beweis.** Ein Webhook-Auslöser antwortet immer mit 200, auch
+wenn Home Assistant die Nachricht verwirft — etwa weil `local_only` gilt und
+die Anfrage von außerhalb des Heimnetzes kam. Die App kann das nicht
+unterscheiden; ob die Nachricht angekommen ist, zeigen nur die Entitäten in
+Home Assistant. Der Knopf *Verbindung prüfen* sagt deshalb „angenommen", nicht
+„angekommen".
+
+**`local_only`** steht auf der Vorgabe und gilt damit nur im Heimnetz. Das ist
+die sichere Einstellung und für Anzeige und Ansage zu Hause ausreichend. Wer
+auch unterwegs senden will, setzt es auf `false` — dann ist der Webhook aus
+dem Internet erreichbar, und die lange zufällige ID ist das einzige, was
+davorsteht.
+
+**Mehrere Kinder:** Die Nachricht führt `children` als Liste. Die Vorlagen oben
+werten `children[0]` aus; ab dem zweiten Kind braucht es je Kind einen Satz
+Sensoren.
 
 **Was die App nicht kann:** senden, während sie geschlossen ist. iOS lässt das
 nicht zu. Gesendet wird beim Abhaken, beim Öffnen und wenn eine Änderung aus
