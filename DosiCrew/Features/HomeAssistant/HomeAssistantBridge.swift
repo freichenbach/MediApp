@@ -59,6 +59,7 @@ enum HomeAssistantSettings {
 
     static func setBaseURLText(_ text: String) {
         SecretStore.set(text, for: baseURLKey)
+        collectionWasRefused = false
     }
 
     static var hasToken: Bool { SecretStore.string(for: tokenKey) != nil }
@@ -70,6 +71,7 @@ enum HomeAssistantSettings {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         SecretStore.set(trimmed, for: tokenKey)
+        collectionWasRefused = false
     }
 
     static func clearToken() {
@@ -109,8 +111,21 @@ enum HomeAssistantSettings {
         commandsURL?.appendingPathComponent("ack")
     }
 
-    /// Collecting needs both halves; sending needs neither.
-    static var canCollect: Bool { isOn && commandsURL != nil && hasToken }
+    /// Set once Home Assistant has rejected the token, cleared the moment
+    /// somebody edits either half. Not a secret, so it stays in UserDefaults.
+    private static let refusedKey = "homeAssistantCollectionRefused"
+
+    static var collectionWasRefused: Bool {
+        get { UserDefaults.standard.bool(forKey: refusedKey) }
+        set { UserDefaults.standard.set(newValue, forKey: refusedKey) }
+    }
+
+    /// Collecting needs both halves, and it stops asking once it has been
+    /// turned away. Sending needs neither and is unaffected: the webhook has no
+    /// login to fail.
+    static var canCollect: Bool {
+        isOn && commandsURL != nil && hasToken && !collectionWasRefused
+    }
 }
 
 /// Sends the day's state to Home Assistant.
@@ -223,7 +238,20 @@ actor HomeAssistantBridge {
               let token = HomeAssistantSettings.token
         else { return 0 }
 
-        guard let data = await get(url, token: token) else { return 0 }
+        let data: Data
+        switch await get(url, token: token) {
+        case .body(let received):
+            data = received
+        case .refused(let code):
+            // Stop here rather than ask again in a minute. Home Assistant bans
+            // the source address after a few rejected logins, and behind a
+            // reverse proxy that address is shared by everyone at home.
+            Self.logger.error("Home Assistant refused the token (\(code)); collecting is off until the settings change")
+            HomeAssistantSettings.collectionWasRefused = true
+            return 0
+        case .later:
+            return 0
+        }
 
         let commands: [HomeAssistantCommands.Command]
         do {
@@ -254,19 +282,29 @@ actor HomeAssistantBridge {
         return written
     }
 
-    private func get(_ url: URL, token: String) async -> Data? {
+    private enum Fetched {
+        case body(Data)
+        /// The token was turned away. Not worth repeating.
+        case refused(Int)
+        /// Unreachable, timed out, answered with something else. Try again.
+        case later
+    }
+
+    private func get(_ url: URL, token: String) async -> Fetched {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = Self.timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
+            guard let http = response as? HTTPURLResponse else { return .later }
+            if HomeAssistantCommands.isRefusal(statusCode: http.statusCode) {
+                return .refused(http.statusCode)
             }
-            return data
+            guard (200...299).contains(http.statusCode) else { return .later }
+            return .body(data)
         } catch {
-            return nil
+            return .later
         }
     }
 

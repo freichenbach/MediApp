@@ -2531,6 +2531,29 @@
         }
       }
     },
+    "Home Assistant turned this token away. Collecting is off until you change the address or the token — asking again would count as another failed login there, and a few of those ban this connection for everybody at home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant hat dieses Token abgewiesen. Das Abholen ist aus, bis du Adresse oder Token änderst — erneutes Fragen zählte dort als weiterer Fehlversuch, und ein paar davon sperren diese Verbindung für alle zu Hause."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant turned this token away. Collecting is off until you change the address or the token — asking again would count as another failed login there, and a few of those ban this connection for everybody at home."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant ha rechazado este token. La recogida está desactivada hasta que cambies la dirección o el token: volver a preguntar contaría allí como otro intento fallido, y unos pocos bloquean esta conexión para toda la casa."
+          }
+        }
+      }
+    },
     "I have no medications for %@.": {
       "extractionState": "manual",
       "localizations": {

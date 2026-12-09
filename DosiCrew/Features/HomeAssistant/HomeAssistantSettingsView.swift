@@ -13,6 +13,7 @@ struct HomeAssistantSettingsView: View {
     @State private var baseURL: String = ""
     @State private var token: String = ""
     @State private var hasToken: Bool = false
+    @State private var wasRefused: Bool = false
     @State private var isOn: Bool = false
     @State private var testing = false
     @State private var result: TestResult?
@@ -101,6 +102,7 @@ struct HomeAssistantSettingsView: View {
                     .font(.footnote.monospaced())
                     .onChange(of: baseURL) { _, newValue in
                         HomeAssistantSettings.setBaseURLText(newValue)
+                        wasRefused = HomeAssistantSettings.collectionWasRefused
                     }
 
                 SecureField(hasToken ? "Token stored — type to replace" : "Long-lived access token", text: $token)
@@ -109,7 +111,14 @@ struct HomeAssistantSettingsView: View {
                     .onChange(of: token) { _, newValue in
                         HomeAssistantSettings.setToken(newValue)
                         hasToken = HomeAssistantSettings.hasToken
+                        wasRefused = HomeAssistantSettings.collectionWasRefused
                     }
+
+                if wasRefused {
+                    Label("Home Assistant turned this token away. Collecting is off until you change the address or the token — asking again would count as another failed login there, and a few of those ban this connection for everybody at home.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
 
                 if hasToken {
                     Button("Remove the token", role: .destructive) {
@@ -143,6 +152,7 @@ struct HomeAssistantSettingsView: View {
             // The token itself is never read back into the field: a secret that
             // is on screen is a secret in every screenshot.
             hasToken = HomeAssistantSettings.hasToken
+            wasRefused = HomeAssistantSettings.collectionWasRefused
             isOn = HomeAssistantSettings.isOn
         }
     }

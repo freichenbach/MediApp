@@ -54,6 +54,19 @@ enum HomeAssistantCommands {
         }
     }
 
+    /// Whether an answer means "stop asking" rather than "try again later".
+    ///
+    /// This matters more than it looks. Home Assistant counts every rejected
+    /// request as a failed login and bans the source address after a handful —
+    /// and behind a reverse proxy that address is the firewall, so the ban
+    /// locks out everyone, the other parent included. The app asks after every
+    /// save, so a wrong token would burn through that budget in seconds.
+    /// A refusal therefore switches collecting off until somebody changes the
+    /// settings; anything else is a passing failure and may be retried.
+    static func isRefusal(statusCode: Int) -> Bool {
+        statusCode == 401 || statusCode == 403
+    }
+
     static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

@@ -1777,6 +1777,30 @@ final class HomeAssistantCommandTests: XCTestCase {
         XCTAssertFalse(HomeAssistantCommands.shouldAcknowledge(.unavailable))
     }
 
+    // MARK: Nicht weiterfragen, wenn abgewiesen
+
+    /// From the firewall side: Home Assistant counts every rejected request as
+    /// a failed login and bans the source address after a handful. Behind a
+    /// reverse proxy that address is the firewall itself — one wrong token in
+    /// the app would lock out the whole household, the other parent included.
+    /// The app asks after every save, so it would get there in seconds.
+    func testARejectedTokenStopsTheAsking() {
+        XCTAssertTrue(HomeAssistantCommands.isRefusal(statusCode: 401))
+        XCTAssertTrue(HomeAssistantCommands.isRefusal(statusCode: 403))
+    }
+
+    /// Everything else is a passing failure and must *not* switch collecting
+    /// off: Home Assistant restarting, the firewall rebooting, no network. The
+    /// next attempt is the right answer to those.
+    func testAPassingFailureIsWorthAnotherTry() {
+        for code in [404, 405, 500, 502, 503, 504, 200] {
+            XCTAssertFalse(
+                HomeAssistantCommands.isRefusal(statusCode: code),
+                "\(code) is not a refusal of the token"
+            )
+        }
+    }
+
     // MARK: The address of the way back
 
     func testCollectingNeedsAnHttpsAddress() {

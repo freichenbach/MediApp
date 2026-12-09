@@ -817,6 +817,14 @@ Ein Eintrag in der Warteschlange:
 Nachricht. Der Name allein genügte, solange sie nur in eine Richtung ging; für
 den Rückweg nicht, weil zwei Kinder dasselbe Medikament bekommen können.
 
+**Ein abgewiesenes Token schaltet das Abholen ab**, bis Adresse oder Token
+geändert werden. Home Assistant zählt jede zurückgewiesene Anfrage als
+Fehlversuch und sperrt die Absenderadresse nach wenigen davon — hinter einem
+Reverse Proxy ist das die Firewall, die Sperre träfe also alle im Haus. Da die
+App nach jedem Speichern fragt, wäre dieses Budget in Sekunden aufgebraucht.
+Alles andere — Home Assistant startet neu, kein Netz, ein 500er — bleibt ein
+vorübergehender Fehlschlag und wird beim nächsten Mal wieder versucht.
+
 Eingetragen wird über denselben geschützten Weg wie bei Siri: Ein Zeitfenster,
 das schon eine Gabe hat, bleibt unangetastet. Bestätigt — und damit aus der
 Warteschlange entfernt — wird in drei Fällen: eingetragen, schon vorhanden,
