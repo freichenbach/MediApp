@@ -44,6 +44,59 @@ enum HomeAssistantSettings {
     }
 
     static var isActive: Bool { isOn && webhookURL != nil }
+
+    // MARK: - The way back
+
+    private static let baseURLKey = "homeAssistantBaseURL"
+    private static let tokenKey = "homeAssistantToken"
+
+    /// The address of Home Assistant itself, without a path — the same one the
+    /// browser uses. Separate from the webhook because the webhook can only be
+    /// written to, never read from.
+    static var baseURLText: String {
+        SecretStore.string(for: baseURLKey) ?? ""
+    }
+
+    static func setBaseURLText(_ text: String) {
+        SecretStore.set(text, for: baseURLKey)
+    }
+
+    static var hasToken: Bool { SecretStore.string(for: tokenKey) != nil }
+
+    /// An empty value never clears a stored token: a field that looks empty
+    /// because it was never filled in would otherwise wipe the token every time
+    /// the screen is opened.
+    static func setToken(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        SecretStore.set(trimmed, for: tokenKey)
+    }
+
+    static func clearToken() {
+        SecretStore.set(nil, for: tokenKey)
+    }
+
+    static var token: String? { SecretStore.string(for: tokenKey) }
+
+    static func baseURL(from text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              url.scheme?.lowercased() == "https",
+              url.host?.isEmpty == false
+        else { return nil }
+        return url
+    }
+
+    static var commandsURL: URL? {
+        baseURL(from: baseURLText)?.appendingPathComponent("api/dosicrew/commands")
+    }
+
+    static var acknowledgeURL: URL? {
+        commandsURL?.appendingPathComponent("ack")
+    }
+
+    /// Collecting needs both halves; sending needs neither.
+    static var canCollect: Bool { isOn && commandsURL != nil && hasToken }
 }
 
 /// Sends the day's state to Home Assistant.
@@ -93,6 +146,10 @@ actor HomeAssistantBridge {
             changedWhileSending = false
             try? await Task.sleep(for: Self.settleTime)
             _ = await sendNow()
+            // Collected after sending, not before: Home Assistant builds its
+            // list of open doses from the state it was just handed, so asking
+            // first would ask about yesterday.
+            await collectCommands()
         } while changedWhileSending
     }
 
@@ -134,6 +191,82 @@ actor HomeAssistantBridge {
             Self.logger.error("Sending to Home Assistant failed: \(error.localizedDescription)")
             return .failed(error.localizedDescription)
         }
+    }
+
+    // MARK: - Collecting what was ticked off elsewhere
+
+    /// Fetches the doses somebody ticked off in Home Assistant, writes them
+    /// down and says which ones are dealt with.
+    ///
+    /// Quiet by design. This runs on every send, almost always finds an empty
+    /// queue, and must not cost anything or complain when Home Assistant is
+    /// unreachable — the next send asks again.
+    @discardableResult
+    func collectCommands() async -> Int {
+        guard HomeAssistantSettings.canCollect,
+              let url = HomeAssistantSettings.commandsURL,
+              let ackURL = HomeAssistantSettings.acknowledgeURL,
+              let token = HomeAssistantSettings.token
+        else { return 0 }
+
+        guard let data = await get(url, token: token) else { return 0 }
+
+        let commands: [HomeAssistantCommands.Command]
+        do {
+            commands = try HomeAssistantCommands.decode(data)
+        } catch {
+            Self.logger.error("Could not read the queue: \(error.localizedDescription)")
+            return 0
+        }
+        guard !commands.isEmpty else { return 0 }
+
+        var handled: [String] = []
+        var written = 0
+        for command in commands {
+            let result = await DoseBook.recordGiven(
+                medicationID: command.medicationId,
+                scheduledAt: command.scheduledAt,
+                personName: command.by ?? String(localized: "Home Assistant"),
+                takenAt: command.givenAt ?? command.scheduledAt,
+                author: "homeassistant"
+            )
+            if result == .recorded { written += 1 }
+            if HomeAssistantCommands.shouldAcknowledge(result) { handled.append(command.id) }
+        }
+
+        if !handled.isEmpty {
+            await acknowledge(handled, at: ackURL, token: token)
+        }
+        return written
+    }
+
+    private func get(_ url: URL, token: String) async -> Data? {
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = Self.timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return nil
+            }
+            return data
+        } catch {
+            return nil
+        }
+    }
+
+    private func acknowledge(_ ids: [String], at url: URL, token: String) async {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = Self.timeout
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["ids": ids])
+        // A failed acknowledgement is harmless: the command comes back next
+        // time, and recording it again answers `alreadyGiven`, which is
+        // acknowledged just the same.
+        _ = try? await URLSession.shared.data(for: request)
     }
 
     // MARK: - Reading the plan

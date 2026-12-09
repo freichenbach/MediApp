@@ -29,6 +29,12 @@ enum HomeAssistantPayload {
 
     struct Dose: Codable, Equatable {
         let medication: String
+        /// Which medication, unambiguously.
+        ///
+        /// The name alone would do for a display, but not for the way back: a
+        /// dose ticked off in Home Assistant has to name exactly one
+        /// medication, and two children can be on the same medicine.
+        let medicationId: UUID
         let at: Date
         /// Already formatted — "125 mg" — because the unit belongs with the
         /// number and a template should not have to glue them together.
@@ -133,6 +139,7 @@ enum HomeAssistantPayload {
             doses.append(
                 Dose(
                     medication: slot.medication.name,
+                    medicationId: slot.medication.id,
                     at: slot.scheduledAt,
                     amount: amount,
                     state: state,
@@ -145,6 +152,7 @@ enum HomeAssistantPayload {
             doses.append(
                 Dose(
                     medication: extra.medication.name,
+                    medicationId: extra.medication.id,
                     at: extra.log.takenAt ?? now,
                     amount: Medication.doseDescription(
                         amount: extra.log.amountGiven > 0

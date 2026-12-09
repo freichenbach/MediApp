@@ -87,6 +87,11 @@ enum DoseBook {
         medicationID: UUID,
         scheduledAt: Date,
         personName: String = AppSettings.personName,
+        /// When it actually went in. Defaults to now, because that is true for
+        /// a reminder answered on the lock screen and for a sentence spoken to
+        /// Siri. A dose ticked off elsewhere and collected later carries its
+        /// own time, or "late" would be an artefact of the collecting.
+        takenAt: Date = Date(),
         author: String
     ) async -> RecordResult {
         let persistence = PersistenceController.shared
@@ -114,7 +119,8 @@ enum DoseBook {
                 medication: medication,
                 scheduledAt: scheduledAt,
                 status: .given,
-                personName: personName
+                personName: personName,
+                takenAt: takenAt
             )
 
             // Through the controller, not `try context.save()`: only the

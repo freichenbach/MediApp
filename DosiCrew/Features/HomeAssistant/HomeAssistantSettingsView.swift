@@ -10,6 +10,9 @@ import SwiftUI
 struct HomeAssistantSettingsView: View {
 
     @State private var webhook: String = ""
+    @State private var baseURL: String = ""
+    @State private var token: String = ""
+    @State private var hasToken: Bool = false
     @State private var isOn: Bool = false
     @State private var testing = false
     @State private var result: TestResult?
@@ -91,6 +94,37 @@ struct HomeAssistantSettingsView: View {
             }
 
             Section {
+                TextField("https://home-assistant.example", text: $baseURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .font(.footnote.monospaced())
+                    .onChange(of: baseURL) { _, newValue in
+                        HomeAssistantSettings.setBaseURLText(newValue)
+                    }
+
+                SecureField(hasToken ? "Token stored — type to replace" : "Long-lived access token", text: $token)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onChange(of: token) { _, newValue in
+                        HomeAssistantSettings.setToken(newValue)
+                        hasToken = HomeAssistantSettings.hasToken
+                    }
+
+                if hasToken {
+                    Button("Remove the token", role: .destructive) {
+                        HomeAssistantSettings.clearToken()
+                        token = ""
+                        hasToken = false
+                    }
+                }
+            } header: {
+                Text("Ticking off in Home Assistant")
+            } footer: {
+                Text("With these two, the app also collects what was ticked off on the wall display. The address is the one you open Home Assistant with; the token comes from your user profile there, under long-lived access tokens. Leave both empty and the app only sends.")
+            }
+
+            Section {
                 Text("What goes across: the child's name, the medication, the amount and the time, and who ticked a dose off. That is health data about your child leaving iCloud for a server of your own — which is why this is off until you switch it on.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -105,6 +139,10 @@ struct HomeAssistantSettingsView: View {
             // being typed into, and a keychain round trip per keystroke would
             // be both pointless and slow.
             if webhook.isEmpty { webhook = HomeAssistantSettings.webhookText }
+            if baseURL.isEmpty { baseURL = HomeAssistantSettings.baseURLText }
+            // The token itself is never read back into the field: a secret that
+            // is on screen is a secret in every screenshot.
+            hasToken = HomeAssistantSettings.hasToken
             isOn = HomeAssistantSettings.isOn
         }
     }

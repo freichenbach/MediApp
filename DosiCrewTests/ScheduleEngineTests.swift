@@ -1709,3 +1709,106 @@ final class HomeAssistantAddressTests: XCTestCase {
         )
     }
 }
+
+// MARK: - Der Weg zurück aus Home Assistant
+
+/// Home Assistant cannot write into the app — iOS does not let an app listen
+/// while it is closed. It parks what was ticked off, and the app collects it.
+/// These tests hold the two decisions in that path which are easy to get wrong
+/// and impossible to notice when they are.
+final class HomeAssistantCommandTests: XCTestCase {
+
+    private func json(_ text: String) -> Data { text.data(using: .utf8)! }
+
+    func testAQueuedDoseIsReadWithItsMedicationAndTime() throws {
+        let commands = try HomeAssistantCommands.decode(json("""
+        {"commands": [
+          {"id": "c-1",
+           "medication_id": "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+           "scheduled_at": "2026-12-09T16:00:00Z",
+           "given_at": "2026-12-09T16:04:00Z",
+           "by": "Wanddisplay"}
+        ]}
+        """))
+
+        XCTAssertEqual(commands.count, 1)
+        let command = try XCTUnwrap(commands.first)
+        XCTAssertEqual(command.id, "c-1")
+        XCTAssertEqual(command.medicationId, UUID(uuidString: "3F2504E0-4F89-41D3-9A0C-0305E82C3301"))
+        XCTAssertEqual(command.by, "Wanddisplay")
+        XCTAssertEqual(
+            command.scheduledAt,
+            ISO8601DateFormatter().date(from: "2026-12-09T16:00:00Z")
+        )
+    }
+
+    /// Both fields may be missing, and the app has to cope: Home Assistant does
+    /// not always know who tapped, and an item completed without a timestamp is
+    /// still a dose that went in.
+    func testWhoAndWhenMayBeAbsent() throws {
+        let commands = try HomeAssistantCommands.decode(json("""
+        {"commands": [
+          {"id": "c-2",
+           "medication_id": "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+           "scheduled_at": "2026-12-09T16:00:00Z"}
+        ]}
+        """))
+        XCTAssertNil(commands.first?.givenAt)
+        XCTAssertNil(commands.first?.by)
+    }
+
+    func testAnEmptyQueueIsNotAnError() throws {
+        XCTAssertEqual(try HomeAssistantCommands.decode(json(#"{"commands": []}"#)).count, 0)
+    }
+
+    // MARK: Which outcomes end a command's life
+
+    /// The distinction the whole queue turns on. `unavailable` means no store
+    /// was open: nothing was written and nothing was lost, so the command has
+    /// to survive. Everything else is final — including the two failures,
+    /// because a slot that already has a dose is done, and a medication this
+    /// phone does not know will not appear by waiting. Acknowledging too
+    /// eagerly loses a dose; too reluctantly retries forever.
+    func testOnlyAnUnavailableStoreKeepsACommandAlive() {
+        XCTAssertTrue(HomeAssistantCommands.shouldAcknowledge(.recorded))
+        XCTAssertTrue(HomeAssistantCommands.shouldAcknowledge(.alreadyGiven))
+        XCTAssertTrue(HomeAssistantCommands.shouldAcknowledge(.unknownMedication))
+        XCTAssertFalse(HomeAssistantCommands.shouldAcknowledge(.unavailable))
+    }
+
+    // MARK: The address of the way back
+
+    func testCollectingNeedsAnHttpsAddress() {
+        XCTAssertNotNil(HomeAssistantSettings.baseURL(from: "https://ha.example.org"))
+        XCTAssertNotNil(HomeAssistantSettings.baseURL(from: "  https://ha.example.org/ \n"))
+        XCTAssertNil(HomeAssistantSettings.baseURL(from: "http://ha.example.org"))
+        XCTAssertNil(HomeAssistantSettings.baseURL(from: "ha.example.org"))
+        XCTAssertNil(HomeAssistantSettings.baseURL(from: ""))
+    }
+}
+
+// MARK: - Die Nachricht nennt das Medikament eindeutig
+
+/// The name alone was enough while the messages only went one way. For the way
+/// back it is not: two children can be on the same medicine, and a dose ticked
+/// off has to name exactly one of them.
+final class HomeAssistantIdentityTests: XCTestCase {
+
+    func testEveryDoseCarriesItsMedicationIdentifier() throws {
+        let id = UUID()
+        let medication = MedicationSnapshot(
+            id: id,
+            name: "Lamotrigin",
+            doseAmount: 100,
+            doseUnit: "mg",
+            rules: [ScheduleRuleSnapshot(minutesOfDay: [7 * 60])]
+        )
+        let body = HomeAssistantPayload.build(
+            children: [HomeAssistantPayload.ChildInput(name: "Tanok", medications: [medication], logs: [])]
+        )
+        XCTAssertEqual(body.children.first?.today.first?.medicationId, id)
+
+        let json = String(data: try HomeAssistantPayload.encoded(body), encoding: .utf8) ?? ""
+        XCTAssertTrue(json.contains("\"medication_id\""), "Snake case, like every other key")
+    }
+}

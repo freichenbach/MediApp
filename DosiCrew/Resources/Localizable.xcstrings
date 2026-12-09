@@ -3037,6 +3037,29 @@
         }
       }
     },
+    "Long-lived access token": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langlebiges Zugriffstoken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-lived access token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de acceso de larga duración"
+          }
+        }
+      }
+    },
     "Manage sharing": {
       "extractionState": "manual",
       "localizations": {
@@ -4693,6 +4716,29 @@
         }
       }
     },
+    "Remove the token": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar el token"
+          }
+        }
+      }
+    },
     "Remove time": {
       "extractionState": "manual",
       "localizations": {
@@ -6073,6 +6119,29 @@
         }
       }
     },
+    "Ticking off in Home Assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abhaken in Home Assistant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticking off in Home Assistant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar en Home Assistant"
+          }
+        }
+      }
+    },
     "Time given": {
       "extractionState": "manual",
       "localizations": {
@@ -6184,6 +6253,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoy"
+          }
+        }
+      }
+    },
+    "Token stored — type to replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token gespeichert — zum Ersetzen tippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token stored — type to replace"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token guardado: escribe para reemplazarlo"
           }
         }
       }
@@ -6809,6 +6901,29 @@
         }
       }
     },
+    "With these two, the app also collects what was ticked off on the wall display. The address is the one you open Home Assistant with; the token comes from your user profile there, under long-lived access tokens. Leave both empty and the app only sends.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesen beiden holt die App auch ab, was am Wanddisplay abgehakt wurde. Die Adresse ist die, mit der du Home Assistant öffnest; das Token stammt aus deinem dortigen Benutzerprofil, unter den langlebigen Zugriffstoken. Bleiben beide leer, sendet die App nur."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With these two, the app also collects what was ticked off on the wall display. The address is the one you open Home Assistant with; the token comes from your user profile there, under long-lived access tokens. Leave both empty and the app only sends."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con estos dos, la app también recoge lo que se marcó en la pantalla de pared. La dirección es con la que abres Home Assistant; el token sale de tu perfil de usuario allí, en tokens de acceso de larga duración. Si dejas ambos vacíos, la app solo envía."
+          }
+        }
+      }
+    },
     "Without a schedule this medication never appears on the Today screen.": {
       "extractionState": "manual",
       "localizations": {
@@ -6966,6 +7081,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "p. ej. con comida"
+          }
+        }
+      }
+    },
+    "https://home-assistant.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://home-assistant.example"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://home-assistant.example"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://home-assistant.example"
           }
         }
       }

@@ -775,6 +775,47 @@ Sensoren gehängt, nicht an den Webhook.
 werten `children[0]` aus; ab dem zweiten Kind braucht es je Kind einen Satz
 Sensoren.
 
+### Abhaken aus Home Assistant heraus
+
+Der Weg zurück, ohne dass die Daten umziehen müssen. Home Assistant schreibt
+nicht in die App — iOS lässt keine App lauschen, während sie geschlossen ist,
+und iClouds private Datenbank lässt einen Server ohnehin nicht hinein. Statt
+dessen **parkt** Home Assistant, was dort abgehakt wurde, und die App holt es
+ab, wenn sie ohnehin wach ist: beim Abhaken, beim Öffnen, bei einer Änderung
+vom anderen iPhone.
+
+Dafür braucht die App zwei weitere Angaben unter *Einstellungen → Zu Hause →
+Home Assistant*: die **Adresse**, mit der du Home Assistant öffnest, und ein
+**langlebiges Zugriffstoken** aus deinem Benutzerprofil dort. Beide liegen im
+Schlüsselbund. Bleiben sie leer, sendet die App nur, wie bisher.
+
+Die Gegenseite ist eine kleine eigene Integration mit zwei Endpunkten:
+
+```
+GET  /api/dosicrew/commands       → {"commands": [ … ]}
+POST /api/dosicrew/commands/ack   → {"ids": ["c-1", "c-2"]}
+```
+
+Ein Eintrag in der Warteschlange:
+
+```json
+{ "id": "c-1",
+  "medication_id": "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+  "scheduled_at": "2026-12-09T16:00:00Z",
+  "given_at": "2026-12-09T16:04:00Z",
+  "by": "Wanddisplay" }
+```
+
+`medication_id` steht seit dieser Fassung auch in jeder Gabe der gesendeten
+Nachricht. Der Name allein genügte, solange sie nur in eine Richtung ging; für
+den Rückweg nicht, weil zwei Kinder dasselbe Medikament bekommen können.
+
+Eingetragen wird über denselben geschützten Weg wie bei Siri: Ein Zeitfenster,
+das schon eine Gabe hat, bleibt unangetastet. Bestätigt — und damit aus der
+Warteschlange entfernt — wird in drei Fällen: eingetragen, schon vorhanden,
+Medikament unbekannt. Nur wenn gar kein Speicher offen war, bleibt der Auftrag
+liegen und wird beim nächsten Mal erneut versucht.
+
 **Was die App nicht kann:** senden, während sie geschlossen ist. iOS lässt das
 nicht zu. Gesendet wird beim Abhaken, beim Öffnen und wenn eine Änderung aus
 iCloud eintrifft. Was Home Assistant zeigt, ist also so frisch wie die letzte
