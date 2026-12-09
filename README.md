@@ -745,16 +745,31 @@ verschlucken.
 
 **Ein 200 ist kein Beweis.** Ein Webhook-Auslöser antwortet immer mit 200, auch
 wenn Home Assistant die Nachricht verwirft — etwa weil `local_only` gilt und
-die Anfrage von außerhalb des Heimnetzes kam. Die App kann das nicht
+die Anfrage von außerhalb des Heimnetzes kam. Er antwortet sogar auf eine
+unbekannte Webhook-ID mit 200, was sich zum Prüfen des Weges davor nutzen
+lässt, ohne die echte ID zu verwenden. Die App kann das nicht
 unterscheiden; ob die Nachricht angekommen ist, zeigen nur die Entitäten in
 Home Assistant. Der Knopf *Verbindung prüfen* sagt deshalb „angenommen", nicht
 „angekommen".
 
-**`local_only`** steht auf der Vorgabe und gilt damit nur im Heimnetz. Das ist
-die sichere Einstellung und für Anzeige und Ansage zu Hause ausreichend. Wer
-auch unterwegs senden will, setzt es auf `false` — dann ist der Webhook aus
-dem Internet erreichbar, und die lange zufällige ID ist das einzige, was
-davorsteht.
+**`local_only` braucht hier `false`, und zwar nicht erst für unterwegs.** Die
+App spricht Home Assistant immer über den öffentlichen Namen an. Löst der auch
+aus dem Heimnetz heraus auf die öffentliche Adresse auf — bei einer Hairpin-
+Schleife über den Router der Normalfall —, dann sieht Home Assistant über
+`X-Forwarded-For` eine öffentliche Adresse und verwirft die Nachricht, obwohl
+das iPhone zwei Meter daneben im selben WLAN liegt. Mit 200 als Antwort, also
+unsichtbar.
+
+Zwei Wege: `local_only: false`, oder ein interner DNS-Eintrag auf der Firewall,
+der den Namen im Heimnetz auf die interne Adresse zeigen lässt. Der zweite ist
+die engere Lösung und schließt das Senden von unterwegs aus.
+
+Für `local_only: false` spricht, wie klein der Schaden ist, den ein fremder
+Aufruf anrichten könnte: Dieser Webhook löst genau eine Automatisierung aus,
+und die setzt nur Sensoren. Wer die ID hätte, könnte Unsinn auf dem Dashboard
+erzeugen, sonst nichts. **Das bleibt nur so, solange diese Automatisierung
+nichts Wirkliches schaltet** — Ansagen, Licht und alles Weitere gehören an die
+Sensoren gehängt, nicht an den Webhook.
 
 **Mehrere Kinder:** Die Nachricht führt `children` als Liste. Die Vorlagen oben
 werten `children[0]` aus; ab dem zweiten Kind braucht es je Kind einen Satz
