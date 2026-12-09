@@ -15,6 +15,7 @@ In dieser Reihenfolge:
 | [4](4-integration-mit-rueckweg.md) | Home Assistant | Aufgabenliste und Warteschlange, damit am Display abgehakt werden kann |
 | [5](5-sophos-integration-freistellen.md) | Sophos | Den Pfad `/api/dosicrew/*` durchlassen — anders gebaut als der Webhook |
 | [6](6-zwei-nachbesserungen.md) | Home Assistant | Uhren-Toleranz beim Stand, und eine Karte, die ihr eigenes Alter nennt |
+| [7](7-zuletzt-abgeholt.md) | Home Assistant | Sichtbar machen, wann die App zuletzt abgeholt hat |
 
 Die Reihenfolge ist keine Formsache: Steht der Weg durch die Firewall nicht
 fest, sieht jeder spätere Fehler wie ein Fehler in Home Assistant aus.
