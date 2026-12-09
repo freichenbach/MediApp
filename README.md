@@ -703,6 +703,7 @@ automation:
       - event: dosicrew_update
         event_data:
           sent_at: "{{ trigger.json.sent_at }}"
+          sent_by: "{{ trigger.json.sent_by }}"
           children: "{{ trigger.json.children }}"
 ```
 
@@ -742,6 +743,12 @@ Webhook-Pfad prüfen: *Static URL hardening* und *Form hardening* aus, und keine
 Reverse-Proxy-Anmeldung davor, denn eine App füllt kein Anmeldeformular aus.
 Der Knopf *Verbindung prüfen* in der App nennt den Statuscode, statt ihn zu
 verschlucken.
+
+**`sent_by` nennt das Telefon, von dem die Nachricht kam** — der Name aus
+*Einstellungen → Du auf diesem iPhone*. Ein Zeitstempel sagt nur, wann etwas
+ankam, nie ob es echt war; ein Testaufruf setzt ihn genauso. Der Absender
+trennt die beiden, und eine Karte kann „Stand: 20:13 von Frank" sagen statt
+nur einer Uhrzeit.
 
 **Ein 200 ist kein Beweis.** Ein Webhook-Auslöser antwortet immer mit 200, auch
 wenn Home Assistant die Nachricht verwirft — etwa weil `local_only` gilt und
