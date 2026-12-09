@@ -5,10 +5,6 @@ name: TestFlight
 on:
   workflow_dispatch:
     inputs:
-      notes:
-        description: "What changed in this build (shown to testers)"
-        required: false
-        default: ""
       icloud_environment:
         description: "Which CloudKit database the build talks to. Development is only for teaching the schema something new."
         required: false

@@ -17,6 +17,9 @@ struct HomeAssistantSettingsView: View {
     @State private var isOn: Bool = false
     @State private var testing = false
     @State private var result: TestResult?
+    /// The second half of the test, and the one that more often has something
+    /// to say: sending needs no login, collecting does.
+    @State private var probe: HomeAssistantBridge.Probe?
 
     private enum TestResult {
         case ok
@@ -90,6 +93,27 @@ struct HomeAssistantSettingsView: View {
                 case nil:
                     EmptyView()
                 }
+
+                switch probe {
+                case .answered(let waiting):
+                    Label("The way back works. Waiting commands: \(waiting).", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .font(.footnote)
+                case .refused(let code):
+                    Label("The way back was turned away (\(code)) — that is the token, not the address.", systemImage: "xmark.circle.fill")
+                        .foregroundStyle(.orange)
+                        .font(.footnote)
+                case .unreachable:
+                    Label("The way back could not be reached. Home Assistant may be restarting, or the firewall is turning this path away.", systemImage: "xmark.circle.fill")
+                        .foregroundStyle(.orange)
+                        .font(.footnote)
+                case .notConfigured:
+                    Label("Only sending was tested — there is no address or token for the way back yet.", systemImage: "info.circle")
+                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                case nil:
+                    EmptyView()
+                }
             } footer: {
                 Text("Sent when a dose is ticked off, when the app comes to the front and when a change arrives from the other iPhone. iOS does not let the app send while it is closed, so what Home Assistant shows is as fresh as the last time somebody used the app — and, if its webhook only counts on the home network, as fresh as the last time somebody used it there.")
             }
@@ -112,6 +136,7 @@ struct HomeAssistantSettingsView: View {
                         HomeAssistantSettings.setToken(newValue)
                         hasToken = HomeAssistantSettings.hasToken
                         wasRefused = HomeAssistantSettings.collectionWasRefused
+                        probe = nil
                     }
 
                 if wasRefused {
@@ -161,8 +186,14 @@ struct HomeAssistantSettingsView: View {
         guard let address else { return }
         testing = true
         result = nil
+        probe = nil
         Task {
             let outcome = await HomeAssistantBridge.shared.sendNow(to: address)
+            // Both directions, because they fail for entirely different
+            // reasons: the webhook has no login, the way back is nothing but
+            // one. Testing only the first would leave the half that actually
+            // breaks untested.
+            let probed = await HomeAssistantBridge.shared.probeCommands()
             await MainActor.run {
                 testing = false
                 switch outcome {
@@ -170,6 +201,8 @@ struct HomeAssistantSettingsView: View {
                 case .notConfigured: result = .failed(String(localized: "No address yet."))
                 case .failed(let message): result = .failed(message)
                 }
+                probe = probed
+                wasRefused = HomeAssistantSettings.collectionWasRefused
             }
         }
     }

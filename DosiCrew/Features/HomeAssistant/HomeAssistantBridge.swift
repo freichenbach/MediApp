@@ -154,6 +154,18 @@ actor HomeAssistantBridge {
         case failed(String)
     }
 
+    /// What a dry run of the way back found, without writing anything down.
+    ///
+    /// Deliberately separate from `collectCommands`: a connection test that
+    /// recorded doses as a side effect would be a surprise of the worst kind.
+    enum Probe {
+        case notConfigured
+        /// Home Assistant answered, and this many doses are waiting there.
+        case answered(Int)
+        case refused(Int)
+        case unreachable
+    }
+
     // MARK: - Triggers
 
     /// Something changed. Safe to call from anywhere, including from a save on
@@ -319,6 +331,30 @@ actor HomeAssistantBridge {
         // time, and recording it again answers `alreadyGiven`, which is
         // acknowledged just the same.
         _ = try? await URLSession.shared.data(for: request)
+    }
+
+    /// Asks the way back whether it works — and deliberately does not act on
+    /// the answer. Nothing is recorded, nothing is acknowledged; the queue is
+    /// left exactly as it was.
+    func probeCommands() async -> Probe {
+        guard HomeAssistantSettings.isOn,
+              let url = HomeAssistantSettings.commandsURL,
+              let token = HomeAssistantSettings.token
+        else { return .notConfigured }
+
+        switch await get(url, token: token) {
+        case .body(let data):
+            let waiting = (try? HomeAssistantCommands.decode(data))?.count ?? 0
+            return .answered(waiting)
+        case .refused(let code):
+            // Same consequence as in the real path: stop asking. Somebody is
+            // looking at the screen right now, which is the best possible
+            // moment to find out.
+            HomeAssistantSettings.collectionWasRefused = true
+            return .refused(code)
+        case .later:
+            return .unreachable
+        }
     }
 
     // MARK: - Reading the plan

@@ -817,6 +817,12 @@ Ein Eintrag in der Warteschlange:
 Nachricht. Der Name allein genügte, solange sie nur in eine Richtung ging; für
 den Rückweg nicht, weil zwei Kinder dasselbe Medikament bekommen können.
 
+Der Knopf *Verbindung prüfen* geht **beide Richtungen** und berichtet getrennt:
+erst der Webhook, dann ein Trockenlauf des Rückwegs. Der Trockenlauf trägt
+nichts ein und bestätigt nichts — er fragt nur und sagt, wie viele Aufträge
+warten. Die beiden scheitern aus völlig verschiedenen Gründen: Der Webhook hat
+keine Anmeldung, der Rückweg besteht aus nichts anderem.
+
 **Ein abgewiesenes Token schaltet das Abholen ab**, bis Adresse oder Token
 geändert werden. Home Assistant zählt jede zurückgewiesene Anfrage als
 Fehlversuch und sperrt die Absenderadresse nach wenigen davon — hinter einem

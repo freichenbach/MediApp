@@ -3980,6 +3980,29 @@
         }
       }
     },
+    "Only sending was tested — there is no address or token for the way back yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur das Senden wurde geprüft — für den Rückweg fehlen noch Adresse oder Token."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only sending was tested — there is no address or token for the way back yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se ha probado el envío: todavía faltan la dirección o el token para el camino de vuelta."
+          }
+        }
+      }
+    },
     "Open iOS Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -6092,6 +6115,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "La cantidad habitual de una toma. Donde una hora sea distinta —125 por la mañana, 75 por la noche— se indica en esa hora, dentro de Horario."
+          }
+        }
+      }
+    },
+    "The way back could not be reached. Home Assistant may be restarting, or the firewall is turning this path away.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rückweg war nicht erreichbar. Vielleicht startet Home Assistant gerade neu, oder die Firewall weist diesen Pfad ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The way back could not be reached. Home Assistant may be restarting, or the firewall is turning this path away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido alcanzar el camino de vuelta. Puede que Home Assistant esté reiniciándose, o que el cortafuegos rechace esta ruta."
+          }
+        }
+      }
+    },
+    "The way back was turned away (%lld) — that is the token, not the address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rückweg wurde abgewiesen (%lld) — das ist das Token, nicht die Adresse."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The way back was turned away (%lld) — that is the token, not the address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El camino de vuelta fue rechazado (%lld): es el token, no la dirección."
+          }
+        }
+      }
+    },
+    "The way back works. Waiting commands: %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rückweg steht. Wartende Aufträge: %lld."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The way back works. Waiting commands: %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El camino de vuelta funciona. Órdenes en espera: %lld."
           }
         }
       }
