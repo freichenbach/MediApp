@@ -317,6 +317,6 @@ actor HomeAssistantBridge {
             }
 
         guard let inputs else { return nil }
-        return HomeAssistantPayload.build(children: inputs)
+        return HomeAssistantPayload.build(children: inputs, sentBy: AppSettings.personName)
     }
 }

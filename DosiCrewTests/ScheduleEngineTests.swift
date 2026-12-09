@@ -1679,6 +1679,7 @@ final class HomeAssistantPayloadTests: XCTestCase {
         let json = String(data: try HomeAssistantPayload.encoded(body), encoding: .utf8) ?? ""
 
         XCTAssertTrue(json.contains("\"sent_at\""))
+        XCTAssertTrue(json.contains("\"sent_by\""))
         XCTAssertTrue(json.contains("\"children\""))
         XCTAssertTrue(json.contains("\"overdue\""))
         XCTAssertTrue(json.contains("\"next\""))
@@ -1835,5 +1836,34 @@ final class HomeAssistantIdentityTests: XCTestCase {
 
         let json = String(data: try HomeAssistantPayload.encoded(body), encoding: .utf8) ?? ""
         XCTAssertTrue(json.contains("\"medication_id\""), "Snake case, like every other key")
+    }
+}
+
+// MARK: - Woher eine Nachricht kam
+
+/// A timestamp says when something arrived, never whether it was real. During
+/// setup, test messages overwrote the live state and the wall display said
+/// "nothing left today" while a dose was due — with a perfectly fresh
+/// timestamp. The name of the sending phone is what tells the two apart.
+final class HomeAssistantOriginTests: XCTestCase {
+
+    private func body(sentBy: String) -> HomeAssistantPayload.Body {
+        HomeAssistantPayload.build(
+            children: [HomeAssistantPayload.ChildInput(name: "Tanok", medications: [], logs: [])],
+            sentBy: sentBy
+        )
+    }
+
+    func testTheMessageNamesThePhoneItCameFrom() throws {
+        XCTAssertEqual(body(sentBy: "Frank").sentBy, "Frank")
+        let json = String(data: try HomeAssistantPayload.encoded(body(sentBy: "Frank")), encoding: .utf8) ?? ""
+        XCTAssertTrue(json.contains("\"sent_by\":\"Frank\""))
+    }
+
+    /// Nobody has to have filled the name in, and a missing name must not stop
+    /// the message — it only means the receiving end cannot vouch for it.
+    func testAnUnnamedPhoneStillSends() throws {
+        XCTAssertEqual(body(sentBy: "").sentBy, "")
+        XCTAssertNoThrow(try HomeAssistantPayload.encoded(body(sentBy: "")))
     }
 }

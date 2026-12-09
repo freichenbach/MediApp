@@ -68,6 +68,15 @@ enum HomeAssistantPayload {
 
     struct Body: Codable, Equatable {
         let sentAt: Date
+        /// Who this came from, as this iPhone is named in the settings.
+        ///
+        /// The reason it exists is a failure we actually had: during setup,
+        /// test messages overwrote the real state, and the wall display
+        /// confidently said "nothing left today" while a dose was due. A
+        /// timestamp alone could not reveal that — the test message carried a
+        /// fresh one too. A name can: a message from nobody in particular is
+        /// visibly not a message from a phone.
+        let sentBy: String
         let children: [Child]
     }
 
@@ -89,11 +98,13 @@ enum HomeAssistantPayload {
 
     static func build(
         children: [ChildInput],
+        sentBy: String = "",
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> Body {
         Body(
             sentAt: now,
+            sentBy: sentBy,
             children: children.map { child(from: $0, now: now, calendar: calendar) }
         )
     }
