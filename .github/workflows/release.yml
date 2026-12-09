@@ -26,6 +26,9 @@ jobs:
   testflight:
     name: Archive & upload
     runs-on: macos-latest
+    # Ein Release braucht gut drei Minuten. Mehr als dieser Abstand heißt,
+    # dass etwas hängt, und dann ist Abbrechen billiger als Warten.
+    timeout-minutes: 45
 
     env:
       SCHEME: DosiCrew

@@ -14,6 +14,10 @@ jobs:
   build-test:
     name: iOS Simulator
     runs-on: macos-latest
+    # Ein Lauf braucht sonst vier bis acht Minuten. Hängt er, soll er
+    # nach einer halben Stunde aufgeben statt nach GitHubs sechs
+    # Stunden — auf einem macOS-Läufer zählt jede Minute zehnfach.
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
