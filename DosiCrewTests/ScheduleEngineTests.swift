@@ -1785,6 +1785,31 @@ final class HomeAssistantCommandTests: XCTestCase {
         XCTAssertNil(HomeAssistantSettings.baseURL(from: "ha.example.org"))
         XCTAssertNil(HomeAssistantSettings.baseURL(from: ""))
     }
+
+    /// The address is copied out of the browser, and the browser is showing a
+    /// dashboard. Keeping that path would build
+    /// `…/lovelace/0/api/dosicrew/commands`, and Home Assistant would answer
+    /// 404 — which looks exactly like a missing integration and sends somebody
+    /// hunting in the wrong system.
+    func testWhateverPathWasPastedIsDropped() {
+        XCTAssertEqual(
+            HomeAssistantSettings.baseURL(from: "https://ha.example.org/lovelace/0")?.absoluteString,
+            "https://ha.example.org"
+        )
+        XCTAssertEqual(
+            HomeAssistantSettings.baseURL(from: "https://ha.example.org/")?.absoluteString,
+            "https://ha.example.org"
+        )
+    }
+
+    /// A port that is not 443 belongs to the address and has to survive — the
+    /// usual Home Assistant lives on 8123.
+    func testAPortIsKept() {
+        XCTAssertEqual(
+            HomeAssistantSettings.baseURL(from: "https://ha.example.org:8123/lovelace")?.absoluteString,
+            "https://ha.example.org:8123"
+        )
+    }
 }
 
 // MARK: - Die Nachricht nennt das Medikament eindeutig

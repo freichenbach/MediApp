@@ -13,14 +13,13 @@ In dieser Reihenfolge:
 | [2](2-empfang-einrichten.md) | Home Assistant | Webhook annehmen, vier Sensoren daraus bauen |
 | [3](3-ansage-und-karte.md) | Home Assistant | Ansage auf dem Google-Lautsprecher, Karte fürs Wanddisplay |
 | [4](4-integration-mit-rueckweg.md) | Home Assistant | Aufgabenliste und Warteschlange, damit am Display abgehakt werden kann |
+| [5](5-sophos-integration-freistellen.md) | Sophos | Den Pfad `/api/dosicrew/*` durchlassen — anders gebaut als der Webhook |
 
 Die Reihenfolge ist keine Formsache: Steht der Weg durch die Firewall nicht
 fest, sieht jeder spätere Fehler wie ein Fehler in Home Assistant aus.
 
-**Für Schritt 4 fehlt die Firewall-Seite noch.** Der neue Pfad
-`/api/dosicrew/*` ist noch nicht freigestellt; dafür lässt sich Text 1
-sinngemäß wiederverwenden, mit dem neuen Pfad und dem Unterschied, dass dieser
-Endpunkt eine Anmeldung per Token verlangt.
+Text 5 gehört zu Text 4 und kann parallel laufen: Der eine baut die
+Schnittstelle, der andere macht den Weg dorthin frei.
 
 Was hier **nicht** steht und auch nicht hierher gehört: die Webhook-ID und das
 Zugriffstoken. Beide sind Geheimnisse und leben in `secrets.yaml` auf dem Pi

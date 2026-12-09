@@ -78,13 +78,27 @@ enum HomeAssistantSettings {
 
     static var token: String? { SecretStore.string(for: tokenKey) }
 
+    /// Only the scheme, the host and the port — whatever path somebody pasted
+    /// is dropped.
+    ///
+    /// The field asks for "the address you open Home Assistant with", and that
+    /// is routinely copied out of the browser's address bar, where it carries
+    /// `/lovelace/0` or similar. Appending the API path to that would produce a
+    /// nonsensical address, and Home Assistant would answer 404 — which reads
+    /// like "the integration is not installed" and sends somebody looking in
+    /// the wrong place entirely.
     static func baseURL(from text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed),
-              url.scheme?.lowercased() == "https",
-              url.host?.isEmpty == false
+        guard let parsed = URL(string: trimmed),
+              parsed.scheme?.lowercased() == "https",
+              let host = parsed.host, !host.isEmpty
         else { return nil }
-        return url
+
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        components.port = parsed.port
+        return components.url
     }
 
     static var commandsURL: URL? {
