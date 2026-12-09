@@ -14,6 +14,7 @@ In dieser Reihenfolge:
 | [3](3-ansage-und-karte.md) | Home Assistant | Ansage auf dem Google-Lautsprecher, Karte fürs Wanddisplay |
 | [4](4-integration-mit-rueckweg.md) | Home Assistant | Aufgabenliste und Warteschlange, damit am Display abgehakt werden kann |
 | [5](5-sophos-integration-freistellen.md) | Sophos | Den Pfad `/api/dosicrew/*` durchlassen — anders gebaut als der Webhook |
+| [6](6-zwei-nachbesserungen.md) | Home Assistant | Uhren-Toleranz beim Stand, und eine Karte, die ihr eigenes Alter nennt |
 
 Die Reihenfolge ist keine Formsache: Steht der Weg durch die Firewall nicht
 fest, sieht jeder spätere Fehler wie ein Fehler in Home Assistant aus.
