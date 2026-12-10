@@ -16,6 +16,7 @@ In dieser Reihenfolge:
 | [5](5-sophos-integration-freistellen.md) | Sophos | Den Pfad `/api/dosicrew/*` durchlassen — anders gebaut als der Webhook |
 | [6](6-zwei-nachbesserungen.md) | Home Assistant | Uhren-Toleranz beim Stand, und eine Karte, die ihr eigenes Alter nennt |
 | [7](7-zuletzt-abgeholt.md) | Home Assistant | Sichtbar machen, wann die App zuletzt abgeholt hat |
+| [8](8-geplante-gaben-nutzen.md) | Home Assistant | Den vorausgeschickten Plan nutzen, damit die Morgengabe angesagt wird |
 
 Die Reihenfolge ist keine Formsache: Steht der Weg durch die Firewall nicht
 fest, sieht jeder spätere Fehler wie ein Fehler in Home Assistant aus.
