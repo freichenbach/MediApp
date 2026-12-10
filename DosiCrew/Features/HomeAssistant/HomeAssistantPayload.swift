@@ -44,6 +44,24 @@ enum HomeAssistantPayload {
         let by: String?
     }
 
+    /// A dose that is planned but not yet part of any day the app has
+    /// reported state for — tomorrow morning, essentially.
+    ///
+    /// The reason this exists is the morning dose. The app only sends when
+    /// somebody uses it, so between the last tick of the evening and the first
+    /// touch of the next day nothing arrives. Home Assistant therefore stood
+    /// all night on "nothing left today" and could not announce the seven
+    /// o'clock dose — it did not know one was coming.
+    ///
+    /// The plan, unlike the state, is known in advance. Sending it ahead lets
+    /// the receiving end act at the planned time without a fresh message.
+    struct UpcomingDose: Codable, Equatable {
+        let medication: String
+        let medicationId: UUID
+        let at: Date
+        let amount: String
+    }
+
     struct NextDose: Codable, Equatable {
         let medication: String
         let amount: String
@@ -64,6 +82,10 @@ enum HomeAssistantPayload {
         /// not the same as "nothing is open", so both are reported.
         let next: NextDose?
         let today: [Dose]
+        /// What is planned beyond today, far enough ahead that tomorrow's first
+        /// dose is always included. Carries no state — nothing has happened to
+        /// these yet.
+        let upcoming: [UpcomingDose]
     }
 
     struct Body: Codable, Equatable {
@@ -185,8 +207,51 @@ enum HomeAssistantPayload {
             refused: refused,
             overdue: overdue,
             next: next,
-            today: doses.sorted { $0.at < $1.at }
+            today: doses.sorted { $0.at < $1.at },
+            upcoming: upcomingDoses(for: input.medications, now: now, calendar: calendar)
         )
+    }
+
+    /// Everything planned after today, up to `upcomingHorizon`.
+    ///
+    /// Starts at the end of today rather than at `now`: everything before that
+    /// is already in `today`, with its state, and listing it twice would invite
+    /// the receiving end to count it twice.
+    static let upcomingHorizon: TimeInterval = 36 * 60 * 60
+
+    private static func upcomingDoses(
+        for medications: [MedicationSnapshot],
+        now: Date,
+        calendar: Calendar
+    ) -> [UpcomingDose] {
+        let dayStart = calendar.startOfDay(for: now)
+        guard let from = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return [] }
+        let until = now.addingTimeInterval(upcomingHorizon)
+        guard until > from else { return [] }
+
+        var result: [UpcomingDose] = []
+        var day = from
+        while day < until {
+            for medication in medications {
+                for planned in ScheduleEngine.plannedTimes(for: medication, on: day, calendar: calendar)
+                where planned.date >= from && planned.date <= until {
+                    result.append(
+                        UpcomingDose(
+                            medication: medication.name,
+                            medicationId: medication.id,
+                            at: planned.date,
+                            amount: Medication.doseDescription(
+                                amount: planned.amount ?? medication.doseAmount,
+                                unit: medication.doseUnit
+                            )
+                        )
+                    )
+                }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return result.sorted { $0.at < $1.at }
     }
 
     // MARK: - Encoding

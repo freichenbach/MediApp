@@ -744,6 +744,16 @@ Reverse-Proxy-Anmeldung davor, denn eine App füllt kein Anmeldeformular aus.
 Der Knopf *Verbindung prüfen* in der App nennt den Statuscode, statt ihn zu
 verschlucken.
 
+**`upcoming` nennt, was nach heute geplant ist** — 36 Stunden weit, also immer
+einschließlich der Gabe von morgen früh. Der Grund ist die Morgengabe: Die App
+sendet nur, wenn jemand sie benutzt, zwischen dem letzten Abhaken am Abend und
+der ersten Berührung am nächsten Tag kommt also nichts an. Home Assistant
+stand deshalb die ganze Nacht auf „nichts mehr heute" und konnte um sieben
+nichts ansagen — es wusste von der Gabe nicht. Der *Zustand* ist nur bekannt,
+wenn jemand die App benutzt; der *Plan* ist im Voraus bekannt und wird deshalb
+im Voraus geschickt. Einträge in `upcoming` tragen keinen Zustand, es ist
+ihnen ja noch nichts passiert.
+
 **`sent_by` nennt das Telefon, von dem die Nachricht kam** — der Name aus
 *Einstellungen → Du auf diesem iPhone*. Ein Zeitstempel sagt nur, wann etwas
 ankam, nie ob es echt war; ein Testaufruf setzt ihn genauso. Der Absender

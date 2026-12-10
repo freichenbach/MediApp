@@ -1891,3 +1891,97 @@ final class HomeAssistantOriginTests: XCTestCase {
         XCTAssertNoThrow(try HomeAssistantPayload.encoded(body(sentBy: "")))
     }
 }
+
+// MARK: - Was morgen früh ansteht
+
+/// From the first real morning: at seven o'clock nothing was announced and the
+/// wall display said nothing was due — correctly, by its own lights. The app
+/// had last sent at half past nine the evening before, when everything was
+/// done, and nothing arrives between that and the first touch of the next day.
+/// Home Assistant could not announce a dose it had never heard of.
+///
+/// The state is only known when somebody uses the app. The *plan* is known in
+/// advance, so it is sent in advance.
+final class UpcomingDoseTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    private func child(now: Date) -> HomeAssistantPayload.Child {
+        let medication = MedicationSnapshot(
+            id: UUID(),
+            name: "Lamotrigin",
+            doseAmount: 100,
+            doseUnit: "mg",
+            rules: [
+                ScheduleRuleSnapshot(
+                    minutesOfDay: [7 * 60, 17 * 60],
+                    amounts: [7 * 60: 125, 17 * 60: 100]
+                )
+            ]
+        )
+        return HomeAssistantPayload.build(
+            children: [HomeAssistantPayload.ChildInput(name: "Tanok", medications: [medication], logs: [])],
+            now: now,
+            calendar: calendar
+        ).children[0]
+    }
+
+    /// The whole point: late in the evening, with today finished, the message
+    /// still says that something is coming at seven.
+    func testTheEveningMessageAlreadyKnowsAboutTomorrowMorning() {
+        let upcoming = child(now: date(10, 21, 33)).upcoming
+        XCTAssertEqual(upcoming.first?.at, date(11, 7, 0))
+        XCTAssertEqual(upcoming.first?.medication, "Lamotrigin")
+        XCTAssertEqual(upcoming.first?.amount, "125 mg", "The morning amount, not the standard one")
+    }
+
+    /// Today's doses carry state and live in `today`. Listing them again here
+    /// would invite the receiving end to count them twice.
+    func testTodayIsNotRepeatedInUpcoming() {
+        let child = self.child(now: date(10, 7, 1))
+        XCTAssertEqual(child.today.count, 2, "Both of today's doses are in today")
+        XCTAssertTrue(
+            child.upcoming.allSatisfy { $0.at >= self.date(11, 0, 0) },
+            "Nothing from today appears in upcoming"
+        )
+    }
+
+    /// Bounded, so a medication with four daily times does not send a week of
+    /// plan with every message.
+    func testTheHorizonIsBounded() {
+        let upcoming = child(now: date(10, 21, 33))
+        let limit = date(10, 21, 33).addingTimeInterval(HomeAssistantPayload.upcomingHorizon)
+        XCTAssertTrue(upcoming.allSatisfy { $0.at <= limit })
+        XCTAssertFalse(upcoming.isEmpty)
+    }
+
+    func testTheKeyIsSnakeCaseLikeTheRest() throws {
+        let body = HomeAssistantPayload.build(
+            children: [
+                HomeAssistantPayload.ChildInput(
+                    name: "Tanok",
+                    medications: [
+                        MedicationSnapshot(
+                            id: UUID(), name: "Lamotrigin", doseAmount: 100, doseUnit: "mg",
+                            rules: [ScheduleRuleSnapshot(minutesOfDay: [7 * 60])]
+                        )
+                    ],
+                    logs: []
+                )
+            ],
+            now: date(10, 21, 33),
+            calendar: calendar
+        )
+        let json = String(data: try HomeAssistantPayload.encoded(body), encoding: .utf8) ?? ""
+        XCTAssertTrue(json.contains("\"upcoming\""))
+        XCTAssertTrue(json.contains("\"medication_id\""))
+    }
+}
