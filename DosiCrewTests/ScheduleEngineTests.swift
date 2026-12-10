@@ -1957,7 +1957,7 @@ final class UpcomingDoseTests: XCTestCase {
     /// Bounded, so a medication with four daily times does not send a week of
     /// plan with every message.
     func testTheHorizonIsBounded() {
-        let upcoming = child(now: date(10, 21, 33))
+        let upcoming = child(now: date(10, 21, 33)).upcoming
         let limit = date(10, 21, 33).addingTimeInterval(HomeAssistantPayload.upcomingHorizon)
         XCTAssertTrue(upcoming.allSatisfy { $0.at <= limit })
         XCTAssertFalse(upcoming.isEmpty)
